@@ -8,6 +8,7 @@ import { AlertController, ViewWillEnter } from '@ionic/angular';
 import { FirebaseService } from '../../services/firebase.service';
 // Helper para ma-save ang game session results (Progress tracking)
 import { ProgressPage } from '../progress/progress.page';
+import { ConfirmService } from '../../services/confirm.service';
 
 
 // Unsa nga “screen/step” ang active karon (gipadagan sa HTML nga `*ngIf="phase === ..."`)
@@ -110,7 +111,8 @@ export class MemoryRecallChallengePage implements OnDestroy, ViewWillEnter {
   constructor(
     private router: Router, // page navigation
     private alertCtrl: AlertController, // confirmation dialogs
-    private firebaseService: FirebaseService // dependency para ma-save ang session
+    private firebaseService: FirebaseService, // dependency para ma-save ang session
+    private confirmService: ConfirmService
   ) {}
 
   // =============================================================================
@@ -124,9 +126,16 @@ export class MemoryRecallChallengePage implements OnDestroy, ViewWillEnter {
   ionViewWillEnter() {
     // Pag-open niini nga game gikan Brain Games (o bisan unsang pag-balik dinhi): always “Ready?” — dili magpadayon sa recall/distraction nga gihuman sa miaging sulod
     this.resetToReadyScreen();
+    void this.presentReadyIntroModal();
   }
 
   async onBackTapped() {
+    // If the round hasn't started yet (still at the initial "Ready?" state), exit immediately.
+    if (this.phase === 'study' && (this.studyCards || []).length === 0) {
+      this.leaveToBrainGames();
+      return;
+    }
+
     // Always ask confirmation (even in study) to avoid accidental resets.
     // `alert` = Ionic Alert instance (popup) — sunod line mu-define ang text/buttons, unya `present()` para makita
     const alert = await this.alertCtrl.create({
@@ -171,6 +180,33 @@ export class MemoryRecallChallengePage implements OnDestroy, ViewWillEnter {
   private leaveToBrainGames() {
     this.resetToReadyScreen();
     void this.router.navigate(['/brain-games']);
+  }
+
+  private async presentReadyIntroModal(): Promise<void> {
+    // Only show at the initial "Ready?" state.
+    if (this.phase !== 'study') return;
+    if ((this.studyCards || []).length !== 0) return;
+
+    const ok = await this.confirmService.confirm({
+      title: 'Ready?',
+      message: [
+        'Read this first:',
+        '',
+        '• Study 3 cards (no timer).',
+        '• Do a quick calm color match.',
+        '• Pick the same 3 cards you saw earlier.',
+      ].join('\n'),
+      confirmText: 'Start',
+      cancelText: 'Back',
+      showDismiss: true,
+    });
+
+    if (!ok) {
+      this.leaveToBrainGames();
+      return;
+    }
+
+    this.startNewRound();
   }
 
   // =============================================================================

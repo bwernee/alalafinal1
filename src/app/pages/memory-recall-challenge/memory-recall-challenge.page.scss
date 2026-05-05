@@ -32,16 +32,21 @@
   width: 100%;
   max-width: 520px;
   margin-inline: auto;
-  padding: 12px 20px;
-  gap: 12px;
+  padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+  gap: 6px;
   position: relative;
   box-sizing: border-box;
 }
+
+/* Stack gameplay under the header — avoid vertically centering (large empty gaps) */
 .stage {
   flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding-top: 0;
 }
 
 /* Force no scrolling for this feature */
@@ -51,18 +56,19 @@
 
 .panel {
   background: #fff;
-  border-radius: clamp(18px, 4vw, 22px);
+  border-radius: clamp(16px, 3.5vw, 20px);
   border: none;
   box-shadow:
     0 2px 8px rgba(17, 24, 39, 0.06),
     0 12px 28px rgba(17, 24, 39, 0.08),
     0 0 0 1px rgba(var(--app-primary-rgb), 0.08);
-  padding: clamp(16px, 4vw, 20px);
+  padding: clamp(12px, 3vw, 16px);
   width: min(560px, 94vw);
+  margin-inline: auto;
 }
 
 .panel-title {
-  margin: 0 0 10px;
+  margin: 0 0 6px;
   font-size: clamp(1.15rem, 4vw, 1.35rem);
   font-weight: 800;
   color: var(--app-primary);
@@ -72,7 +78,7 @@
 }
 
 .instruction {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   color: #5c5c5c;
   font-size: clamp(13px, 3.2vw, 15px);
   font-weight: 600;
@@ -95,11 +101,11 @@
 }
 
 .result-review {
-  margin-top: 10px;
+  margin-top: 6px;
 }
 
 .result-grid {
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .study-card--wrong {
@@ -118,7 +124,7 @@
 
 .grid {
   display: grid;
-  gap: 16px;
+  gap: 10px;
   justify-content: center;
   align-content: start;
 }
@@ -201,7 +207,7 @@
   align-items: center;
   justify-content: center;
   visibility: hidden;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .feedback.visible {
@@ -292,8 +298,8 @@
 
 ion-button.big-btn {
   --border-radius: clamp(16px, 4vw, 18px);
-  --padding-top: 18px;
-  --padding-bottom: 18px;
+  --padding-top: 14px;
+  --padding-bottom: 14px;
   --background: linear-gradient(145deg, var(--app-primary-shade, var(--app-primary)), var(--app-primary));
   --background-activated: var(--app-primary);
   --box-shadow: none;
@@ -309,7 +315,12 @@ ion-button.secondary {
 
 .btn-col {
   display: grid;
-  gap: 12px;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.panel > ion-button.big-btn {
+  margin-top: 8px;
 }
 
 .fade-in {

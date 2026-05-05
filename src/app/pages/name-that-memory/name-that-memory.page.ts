@@ -18,6 +18,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FirebaseService } from '../../services/firebase.service';
 import { ProgressPage } from '../progress/progress.page';
 import { AlertController, Platform } from '@ionic/angular';
+import { ConfirmService } from '../../services/confirm.service';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // TYPE DEFINITIONS
@@ -222,7 +223,8 @@ export class NameThatMemoryPage implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private firebaseService: FirebaseService,
     private alertCtrl: AlertController,
-    private platform: Platform
+    private platform: Platform,
+    private confirmService: ConfirmService
   ) {}
   
   private hwBackSub?: { unsubscribe: () => void };
@@ -373,7 +375,8 @@ export class NameThatMemoryPage implements OnInit, OnDestroy {
     this.gameStartTime = Date.now();
     this.showIntro = true;
 
-    // Start happens after user presses Start on intro screen
+    // Start happens after user confirms the intro modal.
+    void this.presentHowToPlayModal();
   }
 
   startGameFromIntro() {
@@ -381,6 +384,32 @@ export class NameThatMemoryPage implements OnInit, OnDestroy {
     if (this.gameCards.length > 0 && this.totalQuestions > 0) {
       this.startNewQuestion();
     }
+  }
+
+  private async presentHowToPlayModal(): Promise<void> {
+    if (this.gameCards.length === 0 || this.totalQuestions <= 0) return;
+    if (!this.showIntro) return;
+
+    const ok = await this.confirmService.confirm({
+      title: 'How to play',
+      message: [
+        'Read this first:',
+        '',
+        '• Look at the photo.',
+        '• Tap the correct name.',
+        '• No timer — take your time.',
+      ].join('\n'),
+      confirmText: 'Start',
+      cancelText: 'Back',
+      showDismiss: true,
+    });
+
+    if (!ok) {
+      void this.router.navigate(['/brain-games']);
+      return;
+    }
+
+    this.startGameFromIntro();
   }
 
   /**

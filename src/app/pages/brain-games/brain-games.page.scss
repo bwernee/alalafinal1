@@ -32,8 +32,8 @@ ion-content.lavender-content.brain-games-content {
   display: flex;
   flex-direction: column;
   height: calc(100vh - 56px - 80px); 
-  padding: 12px;
-  gap: 10px;
+  padding: 10px;
+  gap: 6px;
   position: relative;
   z-index: 2;
   overflow-y: auto; 
@@ -47,12 +47,12 @@ ion-content.lavender-content.brain-games-content {
     background: linear-gradient(180deg, #ffffff 0%, #faf6ef 100%);
     border: 2px solid rgba(var(--app-primary-rgb), 0.12);
     border-radius: 16px;
-    padding: 12px 14px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: row !important;
     align-items: center !important;
     justify-content: flex-start;
-    gap: 10px;
+    gap: 8px;
     box-shadow: 0 4px 16px rgba(var(--app-primary-rgb), 0.15);
     min-height: auto;
     flex-wrap: nowrap !important;

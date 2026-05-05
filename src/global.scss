@@ -1,5 +1,14 @@
+@import './theme/empty-state-illustrated.scss';
 
-
+/* Center illustrated empty states inside flex column shells (photo/video memories, etc.) */
+.memories-empty-shell {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: min(480px, 55vh);
+}
 
 ion-content {
   --padding-start: 0px;
@@ -75,15 +84,23 @@ ion-content.lavender-content.brain-game-category-content::part(background) {
   background: var(--app-home-atmosphere-bg);
 }
 
-/* Standard page container spacing (matches Home max width + horizontal inset) */
+/* Standard page container spacing (compact, space-saver) */
 .lavender-container,
 .app-container {
-  padding: 16px 20px !important;
-  padding-bottom: 118px !important;
+  padding: 10px 12px !important;
+  /* Keep enough room for bottom nav / safe area while saving space */
+  padding-bottom: max(88px, env(safe-area-inset-bottom)) !important;
   box-sizing: border-box;
   width: 100%;
   max-width: 520px;
   margin-inline: auto;
+  gap: 6px !important;
+}
+
+/* Remove extra air below the shared header */
+.lavender-container > app-global-header,
+.app-container > app-global-header {
+  margin-bottom: 0 !important;
 }
 
 /* Readable text — avoid clipped or overflowing copy */
@@ -1341,7 +1358,7 @@ ion-card, .glass-card, .game-card {
 
 /* App scrim — darken only (no blur) */
 ion-backdrop {
-  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.48)) !important;
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.30)) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -1502,10 +1519,10 @@ ion-alert {
   }
 }
 
-/* Force Ion Alert backdrop darkness (Change login password, etc.) */
+/* Ion Alert — same darken-only scrim as ConfirmModal / ion-modal */
 ion-alert::part(backdrop) {
-  background: #000 !important;
-  opacity: 0.48 !important;
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.30)) !important;
+  opacity: 1 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -1521,7 +1538,7 @@ ion-modal {
 ion-modal::part(backdrop) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.48)) !important;
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.30)) !important;
 }
 
 ion-modal::part(content) {
@@ -1562,7 +1579,7 @@ ion-popover {
 ion-popover::part(backdrop) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.48)) !important;
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.30)) !important;
 }
 
 ion-popover::part(content) {

@@ -1102,7 +1102,7 @@ export class FirebaseService {
     };
     caregiverInfo?: {
       name: string;
-      relationship?: string;
+      contactEmail?: string;
       contactPhone?: string;
       notes?: string;
     };
@@ -1116,6 +1116,38 @@ export class FirebaseService {
     };
 
     await updateDoc(doc(this.firestore, 'caregiver', user.uid), updates);
+  }
+
+  /**
+   * Upload a profile image for the currently signed-in caregiver/trusted family account
+   * and store the download URL on the caregiver root document (`photo`) for cross-device display.
+   */
+  async updateAccountProfilePhoto(imageDataUrl: string): Promise<string> {
+    const user = this.getCurrentUser();
+    if (!user) throw new Error('User not authenticated');
+
+    const dataUrl = (imageDataUrl || '').trim();
+    if (!dataUrl) throw new Error('Invalid image');
+
+    const res = await fetch(dataUrl);
+    const blob = await res.blob();
+    if (!blob?.size) throw new Error('Invalid image');
+
+    const mime = (blob.type || '').toLowerCase();
+    const ext = mime.includes('png') ? 'png' : 'jpg';
+    const path = `profile/avatar_${Date.now()}.${ext}`;
+    const storageRef = ref(this.storage, `caregiver/${user.uid}/${path}`);
+    const snapshot = await uploadBytes(storageRef, blob);
+    const url = await getDownloadURL(snapshot.ref);
+    const ts = new Date().toISOString();
+
+    await setDoc(
+      doc(this.firestore, 'caregiver', user.uid),
+      this.sanitizeForFirestore({ photo: url, updatedAt: ts }),
+      { merge: true }
+    );
+
+    return url;
   }
 
   
@@ -1395,7 +1427,8 @@ export class FirebaseService {
         patientId: pid,
         cloudinaryPublicId: cloudinaryResult.publicId,
         videoUrl: cloudinaryResult.secureUrl,
-        thumbnailUrl: cloudinaryResult.secureUrl, 
+        // Use a real thumbnail (first frame) instead of the mp4 URL.
+        thumbnailUrl: this.cloudinaryService.getVideoThumbnail(cloudinaryResult.publicId, { so: 0 }),
         title: title || file.name || 'Untitled Video',
         duration: cloudinaryResult.duration,
         createdAt: Date.now(),
@@ -1460,7 +1493,8 @@ export class FirebaseService {
         patientId: pid,
         cloudinaryPublicId: cloudinaryResult.publicId,
         videoUrl: cloudinaryResult.secureUrl,
-        thumbnailUrl: cloudinaryResult.secureUrl, 
+        // Use a real thumbnail (first frame) instead of the mp4 URL.
+        thumbnailUrl: this.cloudinaryService.getVideoThumbnail(cloudinaryResult.publicId, { so: 0 }),
         title: title || file.name || 'Untitled Video',
         duration: cloudinaryResult.duration,
         createdAt: Date.now(),
@@ -1487,7 +1521,7 @@ export class FirebaseService {
         id,
         cloudinaryPublicId: cloudinaryResult.publicId,
         videoUrl: cloudinaryResult.secureUrl,
-        thumbnailUrl: cloudinaryResult.secureUrl,
+        thumbnailUrl: metadata.thumbnailUrl,
         duration: cloudinaryResult.duration,
         createdAt: metadata.createdAt,
         title: metadata.title

@@ -9,7 +9,8 @@ export class CloudinaryService {
   private uploadPreset = environment.cloudinary.uploadPreset;
   private apiKey = environment.cloudinary.apiKey;
   private apiSecret = environment.cloudinary.apiSecret;
-  private readonly uploadTimeoutMs = 3 * 60 * 1000; // 3 minutes
+  // Video uploads can be slow on mobile/Wi‑Fi. Keep timeout generous to avoid false failures.
+  private readonly uploadTimeoutMs = 10 * 60 * 1000; // 10 minutes
 
   constructor() {
   }
@@ -229,11 +230,10 @@ export class CloudinaryService {
     });
     
     
-    let finalPublicId = publicId;
-    if (!publicId.includes('.')) {
-      finalPublicId = `${publicId}.mp4`;
-    }
-    
+    // For thumbnails we want an image output, not the mp4 asset itself.
+    // Cloudinary will return the video frame as an image when requesting .jpg with f_jpg.
+    const finalPublicId = publicId.includes('.') ? publicId : `${publicId}.jpg`;
+
     return `${baseUrl}/${transformString}/${finalPublicId}`;
   }
 

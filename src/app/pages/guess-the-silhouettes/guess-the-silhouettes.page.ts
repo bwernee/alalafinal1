@@ -1,8 +1,9 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { AlertController } from '@ionic/angular';
+import { AlertController, ModalController, ViewWillEnter, ViewWillLeave } from '@ionic/angular';
 import { FirebaseService } from '../../services/firebase.service';
 import { ProgressPage } from '../progress/progress.page';
+import { ConfirmService } from '../../services/confirm.service';
 
 type Screen = 'menu' | 'game' | 'result';
 
@@ -28,8 +29,14 @@ interface RoundState {
   styleUrls: ['./guess-the-silhouettes.page.scss'],
   standalone: false,
 })
-export class GuessTheSilhouettesPage {
+export class GuessTheSilhouettesPage implements ViewWillEnter, ViewWillLeave {
   screen: Screen = 'menu';
+
+  private introModalBusy = false;
+  /** Prevents ionViewWillEnter from scheduling duplicate intro modals in the same tick. */
+  private routeIntroMicrotaskQueued = false;
+  /** False during ionViewWillLeave so a queued intro cannot open after navigation starts. */
+  private viewLifecycleActive = false;
 
   /** Number of silhouette items per play (sampled from the full bank). */
   readonly roundCount = 5;
@@ -116,8 +123,74 @@ export class GuessTheSilhouettesPage {
   constructor(
     private router: Router,
     private firebaseService: FirebaseService,
-    private alertCtrl: AlertController
+    private alertCtrl: AlertController,
+    private confirmService: ConfirmService,
+    private modalCtrl: ModalController
   ) {}
+
+  ionViewWillEnter(): void {
+    this.viewLifecycleActive = true;
+    this.enqueueIntroFromRouteEntry();
+  }
+
+  async ionViewWillLeave(): Promise<void> {
+    this.viewLifecycleActive = false;
+    await this.dismissTopConfirmModalIfAny();
+  }
+
+  /**
+   * Route enter can fire more than once; coalesce so only one intro modal is queued per navigation.
+   */
+  private enqueueIntroFromRouteEntry(): void {
+    if (!this.viewLifecycleActive || this.screen !== 'menu') return;
+    if (this.routeIntroMicrotaskQueued) return;
+    this.routeIntroMicrotaskQueued = true;
+    queueMicrotask(() => {
+      this.routeIntroMicrotaskQueued = false;
+      if (!this.viewLifecycleActive || this.screen !== 'menu') return;
+      void this.presentReadyIntroModal();
+    });
+  }
+
+  private async dismissTopConfirmModalIfAny(): Promise<void> {
+    try {
+      const top = await this.modalCtrl.getTop();
+      if (top) await top.dismiss();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  private async presentReadyIntroModal(): Promise<void> {
+    if (this.screen !== 'menu' || this.introModalBusy) return;
+    this.introModalBusy = true;
+    try {
+      const ok = await this.confirmService.confirm({
+        title: 'Ready to play?',
+        message: [
+          'Read this first:',
+          '',
+          `• You will see ${this.roundCount} photos shown as dark silhouettes.`,
+          '• Pick the word that best matches each silhouette.',
+          '• No timer — take your time.',
+          '',
+          'Take your time. There is no timer.',
+        ].join('\n'),
+        confirmText: 'Start',
+        cancelText: 'Back',
+        showDismiss: true,
+      });
+
+      if (!ok) {
+        this.goBackToBrainGames();
+        return;
+      }
+
+      this.startGame();
+    } finally {
+      this.introModalBusy = false;
+    }
+  }
 
   get currentRound(): RoundState | null {
     return this.rounds[this.roundIndex] ?? null;
@@ -133,8 +206,17 @@ export class GuessTheSilhouettesPage {
     void this.router.navigate(['/brain-games']);
   }
 
+  /** Leave mid-round: go to Brain Games only — no intro modal stacked on top. */
+  private async leaveRoundToBrainGames(): Promise<void> {
+    this.resetGameState();
+    this.screen = 'menu';
+    await this.dismissTopConfirmModalIfAny();
+    this.goBackToBrainGames();
+  }
+
   async onBackTapped() {
     if (this.screen === 'menu') {
+      await this.dismissTopConfirmModalIfAny();
       this.goBackToBrainGames();
       return;
     }
@@ -147,8 +229,7 @@ export class GuessTheSilhouettesPage {
           {
             text: 'Leave',
             handler: () => {
-              this.screen = 'menu';
-              this.resetGameState();
+              void this.leaveRoundToBrainGames();
             },
           },
         ],
@@ -203,6 +284,7 @@ export class GuessTheSilhouettesPage {
   backToMenu() {
     this.screen = 'menu';
     this.resetGameState();
+    void this.presentReadyIntroModal();
   }
 
   private resetGameState() {

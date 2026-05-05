@@ -2,8 +2,8 @@
 
 .lavender-container {
   flex-shrink: 0;
-  padding: 12px;
-  margin-bottom: 12px;
+  padding: 0;
+  margin-bottom: 0;
 }
 
 .welcome-section {
@@ -62,7 +62,7 @@
   font-family: 'Nunito', sans-serif;
   min-height: 100vh;
   max-height: 100vh;
-  padding: 10px 10px 140px;
+  padding: 0;
   overflow: hidden;
   position: relative;
   display: flex;
@@ -100,72 +100,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 12px 80px;
+  padding: 0 0 80px;
 }
 
-/* Match People empty state (rich card) */
-.empty-state {
+.page-body > .empty-state--illustrated {
   flex: 1;
   min-height: 0;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 16px 12px 24px;
-
-  &--rich .empty-card {
-    width: 100%;
-    max-width: 400px;
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 22px;
-    border: 2px solid rgba(var(--app-primary-rgb), 0.12);
-    box-shadow: 0 14px 40px rgba(var(--app-primary-rgb), 0.14);
-    padding: 28px 22px 26px;
-  }
-
-  .empty-badge {
-    width: 72px;
-    height: 72px;
-    margin: 0 auto 18px;
-    border-radius: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(145deg, rgba(var(--app-primary-rgb), 0.12), rgba(var(--app-primary-rgb), 0.22));
-    border: 2px solid rgba(var(--app-primary-rgb), 0.15);
-
-    ion-icon {
-      font-size: 36px;
-      color: var(--app-primary);
-    }
-  }
-
-  .empty-title {
-    font-size: 22px;
-    font-weight: 800;
-    color: var(--app-text);
-    margin: 0 0 10px;
-    line-height: 1.25;
-  }
-
-  .empty-subtitle {
-    font-size: 15px;
-    color: #64748b;
-    margin: 0 auto 22px;
-    line-height: 1.55;
-    max-width: 320px;
-  }
-
-  .empty-btn {
-    --color: white;
-    --background: linear-gradient(135deg, var(--app-primary) 0%, var(--app-primary) 100%);
-    --border-radius: 999px;
-    font-weight: 700;
-    height: 48px;
-    box-shadow: 0 8px 22px rgba(var(--app-primary-rgb), 0.28);
-  }
 }
 
 @keyframes objectsFloat {
@@ -183,6 +124,7 @@
   grid-template-areas: "name" "image" "controls" "timeline" "nav" "skip" "actions";
   grid-auto-rows: min-content;
   row-gap: 14px; width: 100%; max-width: 460px; justify-items: center;
+  position: relative;
 }
 .area { width: 100%; display: flex; justify-content: center; }
 .area-name { grid-area: name; }
@@ -190,11 +132,59 @@
 .area-controls { grid-area: controls; }
 .area-nav { grid-area: nav; }
 
-.area-actions-top { display: flex; justify-content: center; gap: 12px; width: 100%; padding: 4px 20px 0; }
+/* in-card menu (3 dots) */
+.card-menu-anchor {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 10;
+}
 
-.action-btn { padding: 8px 20px; border-radius: 9999px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; }
-.edit-btn { background: transparent; color: var(--app-primary); box-shadow: 0 2px 12px rgba(var(--app-primary-rgb), 0.18); &:hover { background: rgba(var(--app-primary-rgb), 0.08); } }
-.delete-btn { background: transparent; color: #dc2626; box-shadow: 0 2px 12px rgba(220, 38, 38, 0.16); &:hover { background: rgba(220, 38, 38, 0.08); } }
+.card-menu-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border: none;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--app-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+
+  ion-icon { font-size: 22px; }
+}
+
+.card-menu {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  width: 170px;
+  background: #ffffff;
+  border: 1.5px solid rgba(var(--app-primary-rgb), 0.16);
+  border-radius: 16px;
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.18);
+  padding: 8px;
+}
+
+.card-menu__item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 10px 10px;
+  text-align: left;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--app-text);
+  border-radius: 12px;
+  cursor: pointer;
+
+  &:active { background: rgba(var(--app-primary-rgb), 0.08); }
+  &.danger { color: #b91c1c; }
+}
 
 .name-row { display: flex; align-items: center; justify-content: center; width: 100%; }
 .name-tag { background: transparent; padding: 0; font-size: 24px; font-weight: 900; color: #4c51bf; text-align: center; max-width: 90%; }
@@ -238,7 +228,7 @@
 
 .detail-overlay {
   position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-  background: transparent; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.30)); backdrop-filter: none; -webkit-backdrop-filter: none;
   display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px;
 
   .detail-card {
@@ -256,7 +246,7 @@
 
 .edit-overlay {
   position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-  background: transparent; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.30)); backdrop-filter: none; -webkit-backdrop-filter: none;
   display: flex; align-items: center; justify-content: center; z-index: 1001; padding: 20px;
 
   .edit-card { position: relative; width: 100%; max-width: 340px; padding: 24px 20px 20px; border-radius: 24px; background: linear-gradient(145deg, rgba(255, 255, 255, 0.95) 0%, rgba(245, 240, 255, 0.92) 100%); box-shadow: 0 24px 60px rgba(var(--app-primary-rgb), 0.25); display: flex; flex-direction: column; align-items: center; }

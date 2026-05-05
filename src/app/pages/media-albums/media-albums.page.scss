@@ -34,8 +34,10 @@
 .lavender-container {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 56px);
-  padding: 12px;
+  align-items: stretch;
+  min-height: 0;
+  padding: 10px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
   gap: 10px;
   overflow-y: auto;
 }
@@ -136,20 +138,21 @@
   }
 }
 
-/* Main Actions - Large Interactive Cards */
+/* Main Actions - Large Interactive Cards (top-aligned; avoid vertical dead space) */
 .main-actions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  justify-content: center;
-  flex: 1;
+  gap: 8px;
+  justify-content: flex-start;
+  flex: 0 0 auto;
+  width: 100%;
 }
 
 .action-card {
   position: relative;
   background: white;
   border-radius: 18px;
-  padding: 20px 18px;
+  padding: 14px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -187,7 +190,7 @@
   color: white;
   box-shadow: 0 8px 24px rgba(var(--app-primary-rgb), 0.25);
   border: 2px solid rgba(255, 255, 255, 0.2);
-  min-height: 100px;
+  min-height: 88px;
 }
 
 .video-action {
@@ -195,7 +198,7 @@
   color: white;
   box-shadow: 0 8px 24px rgba(var(--app-primary-rgb), 0.25);
   border: 2px solid rgba(255, 255, 255, 0.2);
-  min-height: 100px;
+  min-height: 88px;
 }
 
 .photo-action .action-icon, .video-action .action-icon {
@@ -387,8 +390,8 @@
   }
   
   .lavender-container {
-    padding: 16px;
-    gap: 16px;
+    padding: 12px;
+    gap: 10px;
   }
   
   .welcome-content {

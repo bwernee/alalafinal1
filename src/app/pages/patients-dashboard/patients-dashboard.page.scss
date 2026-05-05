@@ -1,6 +1,4 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
-@import '../../../theme/empty-state-illustrated.scss';
-
 ::host ::ng-deep app-global-header .app-page-header-card__main .account-avatar-btn {
   appearance: none;
   border: 2px solid rgba(var(--app-primary-rgb), 0.4);

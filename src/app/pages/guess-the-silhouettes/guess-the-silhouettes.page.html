@@ -16,19 +16,7 @@
       </div>
     </app-global-header>
 
-    <div *ngIf="screen === 'menu'" class="panel">
-      <h2 class="panel-title">Ready to play?</h2>
-      <p class="panel-lead">Read this first:</p>
-      <ul class="instruction-list" aria-label="Instructions">
-        <li>You will see {{ roundCount }} photos shown as dark silhouettes.</li>
-        <li>Pick the word that best matches each silhouette.</li>
-        <li>No timer — take your time.</li>
-      </ul>
-      <div class="btn-grid">
-        <ion-button class="big-btn" expand="block" (click)="startGame()">Start</ion-button>
-      </div>
-      <div class="hint">Take your time. There is no timer.</div>
-    </div>
+    <div *ngIf="screen === 'menu'" class="menu-placeholder" aria-hidden="true"></div>
 
     <div *ngIf="screen === 'game' && currentRound" class="game">
       <div class="progress-chip">{{ progressLabel }}</div>

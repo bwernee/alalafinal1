@@ -144,3 +144,8 @@
     outline-offset: 3px;
   }
 }
+
+/* Give the illustrated block enough vertical room when the parent flex chain is shallow */
+.page-body:has(> .empty-state--illustrated) {
+  min-height: min(520px, 62vh);
+}

@@ -26,10 +26,10 @@
       <div class="empty-state__blob" aria-hidden="true"></div>
       <div class="empty-state__card">
         <span class="empty-state__pin empty-state__pin--tr" aria-hidden="true">
-          <ion-icon name="person-outline"></ion-icon>
+          <ion-icon name="person-add-outline"></ion-icon>
         </span>
         <span class="empty-state__pin empty-state__pin--bl" aria-hidden="true">
-          <ion-icon name="location-outline"></ion-icon>
+          <ion-icon name="folder-outline"></ion-icon>
         </span>
         <div class="empty-state__card-inner">
           <ion-icon name="images" class="empty-state__main-icon" aria-hidden="true"></ion-icon>
@@ -43,25 +43,6 @@
         <ion-icon name="add" aria-hidden="true"></ion-icon>
         Add a photo
       </button>
-    </div>
-
-    <div *ngIf="gameCards.length > 0 && showIntro" class="empty-state empty-state--rich">
-      <div class="empty-card">
-        <div class="empty-badge" aria-hidden="true">
-          <ion-icon name="help-circle-outline"></ion-icon>
-        </div>
-        <h2 class="empty-title">How to play</h2>
-        <p class="empty-subtitle">Read this first:</p>
-        <ul class="instruction-list" aria-label="Instructions">
-          <li>Look at the photo.</li>
-          <li>Tap the correct name.</li>
-          <li>No timer — take your time.</li>
-        </ul>
-        <ion-button class="empty-btn" (click)="startGameFromIntro()">
-          <ion-icon name="play" slot="start"></ion-icon>
-          Start
-        </ion-button>
-      </div>
     </div>
 
     <div *ngIf="gameCards.length > 0 && !showIntro" class="game-container">

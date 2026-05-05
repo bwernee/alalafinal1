@@ -73,14 +73,28 @@
     </ion-fab>
 
     
-    <div *ngIf="!isLoading && cards.length === 0" class="empty-state">
-      <ion-icon class="empty-icon" name="images-outline"></ion-icon>
-      <h2 class="empty-title">No Photos yet</h2>
-      <p class="empty-subtitle" *ngIf="!isPatientMode">Tap the + to add a photo.</p>
-      <ion-button class="empty-btn" *ngIf="!isPatientMode" (click)="goToAddFlashcard()">
-        <ion-icon name="add" slot="start"></ion-icon>
-        Add Photo
-      </ion-button>
+    <div *ngIf="!isLoading && cards.length === 0" class="memories-empty-shell">
+      <div class="empty-state empty-state--illustrated">
+        <div class="empty-state__blob" aria-hidden="true"></div>
+        <div class="empty-state__card">
+          <span class="empty-state__pin empty-state__pin--tr" aria-hidden="true">
+            <ion-icon name="person-add-outline"></ion-icon>
+          </span>
+          <span class="empty-state__pin empty-state__pin--bl" aria-hidden="true">
+            <ion-icon name="folder-outline"></ion-icon>
+          </span>
+          <div class="empty-state__card-inner">
+            <ion-icon name="images" class="empty-state__main-icon" aria-hidden="true"></ion-icon>
+          </div>
+        </div>
+        <h2 class="empty-state__title">No Photos yet</h2>
+        <p class="empty-state__copy" *ngIf="!isPatientMode">Tap the + to add a photo.</p>
+        <p class="empty-state__copy" *ngIf="isPatientMode">No photos have been added yet.</p>
+        <button type="button" class="empty-state__cta" *ngIf="!isPatientMode" (click)="goToAddFlashcard()">
+          <ion-icon name="add" aria-hidden="true"></ion-icon>
+          Add Photo
+        </button>
+      </div>
     </div>
 
   </div>

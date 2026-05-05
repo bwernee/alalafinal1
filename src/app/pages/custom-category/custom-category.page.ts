@@ -74,6 +74,7 @@ export class CustomCategoryPage implements OnInit, OnDestroy {
   // Modal states
   isImageModalOpen = false;
   showEditModal = false;
+  showCardMenu = false;
   editCardLabel = '';
   editCardImage = '';
 
@@ -316,6 +317,26 @@ export class CustomCategoryPage implements OnInit, OnDestroy {
         editLabel: this.currentCard.label
       }
     });
+  }
+
+  toggleCardMenu(ev: Event): void {
+    try { ev.stopPropagation(); } catch {}
+    if (this.isPatientMode || !this.currentCard) return;
+    this.showCardMenu = !this.showCardMenu;
+  }
+
+  closeCardMenu(): void {
+    this.showCardMenu = false;
+  }
+
+  onMenuEdit(): void {
+    this.closeCardMenu();
+    void this.editCurrentCard();
+  }
+
+  onMenuDelete(): void {
+    this.closeCardMenu();
+    void this.deleteCurrentCard();
   }
 
   goBack() {

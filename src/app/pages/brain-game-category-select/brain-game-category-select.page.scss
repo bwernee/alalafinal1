@@ -47,6 +47,13 @@ button.brain-game-row.bgcat-row {
   text-align: center;
 }
 
+/* Compact spacing */
+.app-container,
+.lavender-container {
+  gap: 6px !important;
+  padding: 10px !important;
+}
+
 /* Title in row is a span — match h2 spacing from shared */
 .bgcat-row .brain-game-row__title {
   display: block;

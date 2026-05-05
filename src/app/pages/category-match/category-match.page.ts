@@ -17,7 +17,8 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FirebaseService } from '../../services/firebase.service';
 import { ProgressPage } from '../progress/progress.page';
-import { AlertController, Platform } from '@ionic/angular';
+import { AlertController, ModalController, Platform } from '@ionic/angular';
+import { ConfirmService } from '../../services/confirm.service';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // TYPE DEFINITIONS
@@ -191,6 +192,12 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
   /** Guard to avoid recording a question twice. */
   private recordedThisQuestion = false;
 
+  /** Coalesce multiple rapid setupNewRun + intro (Firebase + ionView both fire). */
+  private introScheduleGen = 0;
+
+  /** True while navigating away — suppress How to play after Leave / back. */
+  private navigatingAway = false;
+
   // ─────────────────────────────────────────────────────────────────────────────
   // DEFAULT CATEGORIES (fallback when there aren't enough categories)
   // ─────────────────────────────────────────────────────────────────────────────
@@ -205,7 +212,9 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private firebaseService: FirebaseService,
     private alertCtrl: AlertController,
-    private platform: Platform
+    private modalCtrl: ModalController,
+    private platform: Platform,
+    private confirmService: ConfirmService
   ) {}
   
   private hwBackSub?: { unsubscribe: () => void };
@@ -219,10 +228,13 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
     this.attachFirebaseFlashcards();
     this.loadUserCategories();
 
-    const qp = this.route.snapshot.queryParamMap;
     void this.primeFromFirebaseOnce().then(() => {
       this.computeCounts();
       this.applyRouteSelectionFromParams();
+      // Refresh cards after Firebase without resetting an active round.
+      if (!this.navigatingAway && this.showIntro) {
+        this.setupNewRun();
+      }
     });
   }
 
@@ -232,11 +244,12 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
   }
 
   ionViewWillEnter() {
+    this.navigatingAway = false;
     this.loadUserCategories();
     this.computeCounts();
+    this.applyRouteSelectionFromParams();
     // Always restart when returning to the game.
     this.setupNewRun();
-    this.showIntro = true;
 
     // Hardware back button confirmation.
     try {
@@ -245,6 +258,20 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
         void this.onBackTapped();
       });
     } catch {}
+  }
+
+  ionViewWillLeave() {
+    this.navigatingAway = true;
+    this.introScheduleGen++;
+  }
+
+  private async dismissTopOverlayModal(): Promise<void> {
+    try {
+      const top = await this.modalCtrl.getTop();
+      await top?.dismiss();
+    } catch {
+      /* ignore */
+    }
   }
 
   private applyRouteSelectionFromParams(): void {
@@ -263,7 +290,6 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
     } else {
       this.selectedFilter = null;
     }
-    this.setupNewRun();
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════
@@ -346,7 +372,17 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
     this.recordedThisQuestion = false;
     this.showIntro = true;
 
-    // Start happens after user presses Start on intro screen
+    // Single intro: coalesce ionView + Firebase completion scheduling the same run.
+    this.scheduleHowToPlayIntro();
+  }
+
+  private scheduleHowToPlayIntro(): void {
+    this.introScheduleGen++;
+    const gen = this.introScheduleGen;
+    queueMicrotask(() => {
+      if (gen !== this.introScheduleGen || this.navigatingAway) return;
+      void this.presentHowToPlayModal();
+    });
   }
 
   startGameFromIntro() {
@@ -354,6 +390,37 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
     if (this.gameCards.length > 0 && this.totalQuestions > 0) {
       this.startNewQuestion();
     }
+  }
+
+  private async presentHowToPlayModal(): Promise<void> {
+    if (this.navigatingAway) return;
+    if (this.gameCards.length === 0 || this.totalQuestions <= 0) return;
+    if (!this.showIntro) return;
+
+    const ok = await this.confirmService.confirm({
+      title: 'How to play',
+      message: [
+        'Read this first:',
+        '',
+        '• Look at the photo.',
+        '• Tap the correct category (People, Places, Objects).',
+        '• No timer — take your time.',
+      ].join('\n'),
+      confirmText: 'Start',
+      cancelText: 'Back',
+      showDismiss: true,
+    });
+
+    if (this.navigatingAway) return;
+
+    if (!ok) {
+      this.navigatingAway = true;
+      this.introScheduleGen++;
+      void this.router.navigate(['/brain-games']);
+      return;
+    }
+
+    this.startGameFromIntro();
   }
 
   /** Filter cards based on the selected category */
@@ -850,8 +917,11 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
       (this.skipCount > 0);
 
     if (!midGame) {
-      this.setupNewRun();
-      void this.router.navigate(['/brain-games'], { replaceUrl: true });
+      this.navigatingAway = true;
+      this.introScheduleGen++;
+      void this.dismissTopOverlayModal().then(() =>
+        this.router.navigate(['/brain-games'], { replaceUrl: true })
+      );
       return;
     }
 
@@ -864,8 +934,11 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
           text: 'Leave',
           role: 'confirm',
           handler: () => {
-            this.setupNewRun();
-            void this.router.navigate(['/brain-games'], { replaceUrl: true });
+            this.navigatingAway = true;
+            this.introScheduleGen++;
+            void this.dismissTopOverlayModal().then(() =>
+              this.router.navigate(['/brain-games'], { replaceUrl: true })
+            );
           }
         }
       ]

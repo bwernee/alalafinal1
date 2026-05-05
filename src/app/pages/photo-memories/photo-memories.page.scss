@@ -439,55 +439,7 @@ ion-content.lavender-content::part(scroll) {
 }
 
 
-.empty-state {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 20px;
-  background: transparent;
-  
-  .empty-icon {
-    font-size: 80px;
-    color: var(--app-primary);
-    margin-bottom: 24px;
-  }
-  
-  .empty-title {
-    font-size: 28px;
-    font-weight: 700;
-    color: var(--app-primary);
-    margin-bottom: 12px;
-  }
-  
-  .empty-subtitle {
-    font-size: 16px;
-    color: var(--app-primary);
-    margin-bottom: 32px;
-    opacity: 0.85;
-  }
-  
-  .empty-btn {
-    --color: white;
-    --background: linear-gradient(135deg, var(--app-primary) 0%, var(--app-primary) 100%);
-    --border-radius: 999px;
-    --padding-start: 32px;
-    --padding-end: 32px;
-    font-weight: 600;
-    height: 48px;
-    --box-shadow: none;
-    
-    &:hover {
-      --background: linear-gradient(135deg, var(--app-primary) 0%, var(--app-primary-tint) 100%);
-      transform: translateY(-2px);
-    }
-  }
-}
+/* Illustrated empty: styles from global `empty-state-illustrated.scss` */
 
 
 
@@ -518,9 +470,9 @@ ion-content.lavender-content::part(scroll) {
   left: 0;
   width: 100%;
   height: 100%;
-  background: transparent;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.30));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -729,9 +681,9 @@ ion-content.lavender-content::part(scroll) {
   left: 0;
   width: 100%;
   height: 100%;
-  background: transparent;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.30));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   align-items: center;
   justify-content: center;

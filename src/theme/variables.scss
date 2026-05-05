@@ -45,8 +45,7 @@
   --app-radius-md: 20px;
   --app-radius-sm: 14px;
 
-  /* Modal / overlay: frosted scrim + blur (see global ion-backdrop / .detail-overlay) */
-  /* App-wide modal backdrop: darken only (NO blur) */
+  /* Modal / overlay scrim: darken only (NO blur); matches ConfirmModal / logout */
   /* Reference brightness: Settings "Change login password" (lighter scrim) */
   --app-modal-backdrop-fill: rgba(0, 0, 0, 0.30);
   --app-overlay: var(--app-modal-backdrop-fill);

@@ -17,18 +17,6 @@
     </app-global-header>
 
     <div class="stage">
-    <!-- START (first load) -->
-    <div *ngIf="phase === 'study' && studyCards.length === 0" class="panel fade-in">
-      <h2 class="panel-title">Ready?</h2>
-      <p class="instruction">Read this first:</p>
-      <ul class="instruction-list" aria-label="Instructions">
-        <li>Study 3 cards (no timer).</li>
-        <li>Do a quick calm color match.</li>
-        <li>Pick the same 3 cards you saw earlier.</li>
-      </ul>
-      <ion-button class="big-btn" expand="block" (click)="startNewRound()">Start</ion-button>
-    </div>
-
     <!-- STUDY -->
     <div *ngIf="phase === 'study' && studyCards.length > 0" class="panel fade-in">
       <h2 class="panel-title">Study these cards</h2>

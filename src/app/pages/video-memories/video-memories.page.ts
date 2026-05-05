@@ -37,6 +37,7 @@ import { MediaService } from '../../services/media.service';
 import { ConfirmService } from '../../services/confirm.service';
 import { Location } from '@angular/common';
 import { ConfirmModalComponent } from '../../shared/confirm-modal/confirm-modal.component';
+import { CloudinaryService } from '../../services/cloudinary.service';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // TYPE DEFINITIONS
@@ -86,6 +87,11 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
   @ViewChildren('vidRef') vidRefs!: QueryList<ElementRef<HTMLVideoElement>>;
   @ViewChild('detailVideoRef') detailVideoRef!: ElementRef<HTMLVideoElement>;
   @ViewChildren('reelVideo') reelVideoRefs!: QueryList<ElementRef<HTMLVideoElement>>;
+  @ViewChildren('thumbVideo') thumbVideoRefs!: QueryList<ElementRef<HTMLVideoElement>>;
+
+  // 1-second muted looping preview for gallery thumbnails (only when visible).
+  private thumbPreviewObserver?: IntersectionObserver;
+  private thumbPreviewTimerByEl: WeakMap<HTMLVideoElement, number> = new WeakMap();
 
   // ─────────────────────────────────────────────────────────────────────────────
   // UI STATE
@@ -166,8 +172,15 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
 
   // Reels viewer state
   showReels = false;
-  private reelsActiveIndex = 0;
+  reelsActiveIndex = 0;
   private reelsMuted = false;
+  showReelsMenu = false;
+  reelsActiveCurrent = 0;
+  reelsActiveDuration = 0;
+  private reelsSnapTimer: any = null;
+  private isSnappingReels = false;
+  reelsIsRenaming = false;
+  reelsRenameValue = '';
   
   /** Whether the detail video is currently playing */
   isDetailVideoPlaying = false;
@@ -187,6 +200,9 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
   
   /** Set of selected video IDs */
   selectedVideos: Set<string> = new Set();
+  showHeaderMenuModal = false;
+  showSelectOneActionsModal = false;
+  private selectOneVideoId: string | null = null;
 
   // ─────────────────────────────────────────────────────────────────────────────
   // EDIT MODAL STATE
@@ -207,9 +223,16 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
   
   readonly placeholderDataUrl: string = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9" width="160" height="90">
-      <rect width="16" height="9" fill="#0b0b0b" />
-      <circle cx="8" cy="4.5" r="3" fill="rgba(255,255,255,0.03)" />
-      <polygon points="6,3.2 6,5.8 9,4.5" fill="#ffffff" />
+      <defs>
+        <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0" stop-color="#f3ecff"/>
+          <stop offset="1" stop-color="#fff7fb"/>
+        </linearGradient>
+      </defs>
+      <rect width="16" height="9" fill="url(#g)" />
+      <rect x="0.5" y="0.5" width="15" height="8" rx="1" ry="1" fill="none" stroke="rgba(126,71,152,0.25)"/>
+      <circle cx="8" cy="4.5" r="3" fill="rgba(126,71,152,0.10)" />
+      <polygon points="7,3.4 7,5.6 9.5,4.5" fill="rgba(126,71,152,0.85)" />
     </svg>
   `);
 
@@ -221,11 +244,51 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
     private loadingCtrl: LoadingController,
     private modalCtrl: ModalController,
     private firebaseService: FirebaseService,
+    private cloudinaryService: CloudinaryService,
     private mediaService: MediaService,
     private location: Location,
     private toastCtrl: ToastController,
     private confirmService: ConfirmService,
   ) {}
+
+  openHeaderMenu(ev?: Event) {
+    try { ev?.stopPropagation(); } catch {}
+    this.showHeaderMenuModal = true;
+    this.cdr.detectChanges();
+  }
+
+  closeHeaderMenu() {
+    this.showHeaderMenuModal = false;
+    this.cdr.detectChanges();
+  }
+
+  onHeaderSelectOne() {
+    this.closeHeaderMenu();
+    // Enter selection mode to let the user pick one video.
+    if (!this.isSelectionMode) this.toggleSelectionMode();
+    this.selectedVideos.clear();
+    this.selectOneVideoId = null;
+    this.cdr.detectChanges();
+  }
+
+  async onHeaderSelectAll(): Promise<void> {
+    this.closeHeaderMenu();
+    if (!this.isSelectionMode) this.toggleSelectionMode();
+    this.selectedVideos.clear();
+    this.selectOneVideoId = null;
+    this.showSelectOneActionsModal = false;
+    this.selectAllVideos();
+
+    // Prompt delete immediately (requested: delete all together).
+    await this.deleteSelectedVideos();
+
+    // If user cancelled, leave clean state (no delete button visible in UI).
+    if (this.isSelectionMode && this.selectedVideos.size > 0) {
+      this.selectedVideos.clear();
+      this.isSelectionMode = false;
+      this.cdr.detectChanges();
+    }
+  }
 
   // ═══════════════════════════════════════════════════════════════════════════════
   // LIFECYCLE HOOKS
@@ -279,6 +342,8 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
       });
     });
 
+    this.setupThumbPreviewObserver();
+
     // Jump to the first video
     setTimeout(() => {
       const startDisplay = this.videos.length > 1 ? 1 : 0;
@@ -303,6 +368,102 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
     // Clean up subscriptions
     this.detachVideosSubscription();
     this.stopPeriodicSync();
+
+    this.teardownThumbPreviewObserver();
+  }
+
+  private setupThumbPreviewObserver(): void {
+    this.teardownThumbPreviewObserver();
+    try {
+      this.thumbPreviewObserver = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            const el = e.target as HTMLVideoElement;
+            if (e.isIntersecting) this.startThumbPreview(el);
+            else this.stopThumbPreview(el);
+          }
+        },
+        {
+          root: null,
+          threshold: 0.65,
+        }
+      );
+
+      const observeAll = () => {
+        try {
+          this.thumbVideoRefs?.forEach((r) => this.thumbPreviewObserver?.observe(r.nativeElement));
+        } catch {}
+      };
+
+      observeAll();
+      this.thumbVideoRefs?.changes?.subscribe(() => observeAll());
+    } catch {
+      // If IntersectionObserver isn't available, do nothing (poster will still show).
+      this.thumbPreviewObserver = undefined;
+    }
+  }
+
+  private teardownThumbPreviewObserver(): void {
+    try {
+      this.thumbPreviewObserver?.disconnect();
+    } catch {}
+    this.thumbPreviewObserver = undefined;
+  }
+
+  onThumbVideoLoaded(ev: Event): void {
+    // If the element is already visible, the observer will start it.
+    // If the observer isn't supported, we can still try to start a preview once.
+    const el = ev?.target as HTMLVideoElement | null;
+    if (!el) return;
+    if (!this.thumbPreviewObserver) this.startThumbPreview(el);
+  }
+
+  private startThumbPreview(el: HTMLVideoElement): void {
+    if (!el) return;
+    if (this.thumbPreviewTimerByEl.has(el)) return; // already running
+
+    try {
+      el.muted = true;
+      el.loop = false;
+      el.playsInline = true;
+      el.controls = false;
+
+      // Start a bit forward to avoid black first-frame on many videos.
+      const kick = () => {
+        try {
+          if (!Number.isFinite(el.currentTime) || el.currentTime < 0.05) el.currentTime = 0.15;
+        } catch {}
+        el.play().catch(() => {});
+      };
+
+      kick();
+
+      const timer = window.setInterval(() => {
+        try {
+          if (el.paused) el.play().catch(() => {});
+          if (el.currentTime >= 1.0) {
+            el.currentTime = 0.15;
+            el.play().catch(() => {});
+          }
+        } catch {
+          /* ignore */
+        }
+      }, 200);
+
+      this.thumbPreviewTimerByEl.set(el, timer);
+    } catch {}
+  }
+
+  private stopThumbPreview(el: HTMLVideoElement): void {
+    const t = this.thumbPreviewTimerByEl.get(el);
+    if (t) {
+      try { clearInterval(t); } catch {}
+      this.thumbPreviewTimerByEl.delete(el);
+    }
+    try {
+      el.pause();
+      el.currentTime = 0.15;
+    } catch {}
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════
@@ -371,7 +532,7 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
         label: v.label || v.title || v.name,
         createdAt: v.createdAt || v.timestamp || Date.now(),
         src: v.downloadURL || v.videoURL || v.videoUrl || v.video || v.src || v.url,
-        poster: v.thumbnailUrl || v.thumbnail || v.thumb || v.poster
+        poster: this.resolvePosterUrl(v)
       }));
 
       // Check if the list actually changed
@@ -394,6 +555,16 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
     } catch (error) {
       console.error('Error during smooth video update:', error);
     }
+  }
+
+  private resolvePosterUrl(v: any): string | undefined {
+    const raw = v?.thumbnailUrl || v?.thumbnail || v?.thumb || v?.poster;
+    const pub = v?.cloudinaryPublicId;
+    // If stored thumbnail is missing or mistakenly points to the mp4, derive a proper first-frame thumb.
+    if ((!raw || String(raw).toLowerCase().includes('/video/upload/')) && pub) {
+      return this.cloudinaryService.getVideoThumbnail(pub, { so: 0, width: 480, crop: 'scale', quality: 'auto', format: 'jpg' });
+    }
+    return raw || undefined;
   }
 
   /** Check whether the videos list has changed */
@@ -795,6 +966,11 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
   openReelsAt(index: number): void {
     this.reelsActiveIndex = Math.max(0, Math.min(index, this.videos.length - 1));
     this.reelsMuted = false;
+    this.showReelsMenu = false;
+    this.reelsActiveCurrent = 0;
+    this.reelsActiveDuration = 0;
+    this.reelsIsRenaming = false;
+    this.reelsRenameValue = '';
     this.showReels = true;
     this.cdr.detectChanges();
 
@@ -803,22 +979,152 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
       if (!feed) return;
       const h = feed.clientHeight || window.innerHeight;
       feed.scrollTo({ top: this.reelsActiveIndex * h, behavior: 'auto' });
+      // Ensure reels have audio by default (gallery previews are the muted ones).
+      try {
+        this.reelVideoRefs?.forEach((r) => (r.nativeElement.muted = false));
+      } catch {}
       this.syncReelsPlayback();
     }, 0);
   }
 
   closeReels(): void {
+    // Make close feel instant: hide first, then pause/cleanup next frame.
     this.showReels = false;
-    this.pauseAllReels();
+    this.showReelsMenu = false;
+    this.reelsIsRenaming = false;
+    this.reelsRenameValue = '';
+    if (this.reelsSnapTimer) {
+      clearTimeout(this.reelsSnapTimer);
+      this.reelsSnapTimer = null;
+    }
+    this.cdr.detectChanges();
+    requestAnimationFrame(() => this.pauseAllReels());
   }
 
   onReelsFeedScroll(): void {
     this.syncReelsPlayback();
+
+    // Force a clean snap so you never see prev/next "slivers".
+    // Some mobile browsers still allow partial overscroll even with CSS scroll-snap.
+    if (this.reelsSnapTimer) clearTimeout(this.reelsSnapTimer);
+    this.reelsSnapTimer = setTimeout(() => {
+      this.snapReelsNow();
+    }, 120);
+  }
+
+  snapReelsNow(): void {
+    if (!this.showReels) return;
+    if (this.isSnappingReels) return;
+    this.isSnappingReels = true;
+    try {
+      const feed = this.reelsEl?.nativeElement;
+      if (!feed) return;
+      const h = feed.getBoundingClientRect().height || feed.clientHeight || window.innerHeight;
+      if (h <= 0) return;
+      const maxIdx = Math.max(0, this.videos.length - 1);
+      const idx = Math.max(0, Math.min(Math.round(feed.scrollTop / h), maxIdx));
+      // Use auto snap to avoid bounce “peeking” at rest.
+      feed.scrollTo({ top: idx * h, behavior: 'auto' });
+    } catch {
+      // ignore
+    } finally {
+      // release next frame
+      requestAnimationFrame(() => {
+        this.isSnappingReels = false;
+      });
+    }
   }
 
   toggleReelMute(_: number): void {
     this.reelsMuted = !this.reelsMuted;
     this.reelVideoRefs?.forEach((r) => (r.nativeElement.muted = this.reelsMuted));
+  }
+
+  toggleReelsMenu(ev: Event): void {
+    try { ev.stopPropagation(); } catch {}
+    this.showReelsMenu = !this.showReelsMenu;
+    this.cdr.detectChanges();
+  }
+
+  onReelsEdit(): void {
+    this.showReelsMenu = false;
+    const idx = this.reelsActiveIndex;
+    const v = this.videos[idx];
+    if (!v) return;
+    this.reelsIsRenaming = true;
+    this.reelsRenameValue = (v.label || '').trim();
+    this.cdr.detectChanges();
+  }
+
+  async onReelsDelete(): Promise<void> {
+    this.showReelsMenu = false;
+    if (this.isPatientMode) return;
+    const idx = this.reelsActiveIndex;
+    if (!this.videos[idx]) return;
+    await this.deleteVideoFromGallery(idx);
+  }
+
+  cancelReelsRename(): void {
+    this.reelsIsRenaming = false;
+    this.reelsRenameValue = '';
+    this.cdr.detectChanges();
+  }
+
+  async saveReelsRename(): Promise<void> {
+    if (this.isPatientMode) return;
+    const idx = this.reelsActiveIndex;
+    const v = this.videos[idx];
+    if (!v) return;
+    const newLabel = (this.reelsRenameValue || '').trim();
+    try {
+      await this.firebaseService.updateVideoMetadata(v.id, { title: newLabel || undefined });
+      this.videos[idx].label = newLabel || undefined;
+      this.reelsIsRenaming = false;
+      this.reelsRenameValue = '';
+      this.cdr.detectChanges();
+      await this.toast('Video title updated!', 'success');
+    } catch (e) {
+      console.error('Failed to rename video:', e);
+      await this.toast('Failed to update video title. Please try again.', 'danger');
+    }
+  }
+
+  formatReelsTime(seconds: number): string {
+    const s = Math.max(0, Math.floor(Number(seconds || 0)));
+    const mm = Math.floor(s / 60);
+    const ss = String(s % 60).padStart(2, '0');
+    return `${mm}:${ss}`;
+  }
+
+  onReelLoadedMeta(i: number): void {
+    if (!this.showReels) return;
+    if (i !== this.reelsActiveIndex) return;
+    const v = this.reelVideoRefs?.get(i)?.nativeElement;
+    if (!v) return;
+    this.reelsActiveDuration = isFinite(v.duration) ? (v.duration || 0) : 0;
+    if (this.reelsActiveCurrent > this.reelsActiveDuration) this.reelsActiveCurrent = 0;
+    this.cdr.detectChanges();
+  }
+
+  onReelTimeUpdate(i: number): void {
+    if (!this.showReels) return;
+    if (i !== this.reelsActiveIndex) return;
+    const v = this.reelVideoRefs?.get(i)?.nativeElement;
+    if (!v) return;
+    this.reelsActiveCurrent = v.currentTime || 0;
+    if (!this.reelsActiveDuration && isFinite(v.duration)) {
+      this.reelsActiveDuration = v.duration || 0;
+    }
+  }
+
+  onReelsSeek(ev: CustomEvent): void {
+    const value = Number((ev.detail as any)?.value ?? 0);
+    const v = this.reelVideoRefs?.get(this.reelsActiveIndex)?.nativeElement;
+    if (!v) return;
+    try {
+      v.currentTime = Math.max(0, Math.min(value, isFinite(v.duration) ? v.duration : value));
+      this.reelsActiveCurrent = v.currentTime || 0;
+    } catch {}
   }
 
   private pauseAllReels(): void {
@@ -833,6 +1139,8 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
     const h = feed.clientHeight || window.innerHeight;
     const idx = Math.max(0, Math.min(Math.round(feed.scrollTop / Math.max(h, 1)), this.videos.length - 1));
     this.reelsActiveIndex = idx;
+    this.reelsActiveCurrent = 0;
+    this.reelsActiveDuration = 0;
 
     this.reelVideoRefs?.forEach((r, i) => {
       const v = r.nativeElement;
@@ -1087,18 +1395,69 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
     this.isSelectionMode = !this.isSelectionMode;
     if (!this.isSelectionMode) {
       this.selectedVideos.clear();
+      this.selectOneVideoId = null;
+      this.showSelectOneActionsModal = false;
     }
     this.cdr.detectChanges();
   }
 
   /** Toggle selection for a single video */
   toggleVideoSelection(videoId: string) {
-    if (this.selectedVideos.has(videoId)) {
-      this.selectedVideos.delete(videoId);
-    } else {
-      this.selectedVideos.add(videoId);
+    // Single-select behavior (requested): only one video at a time.
+    const id = (videoId || '').trim();
+    if (!id) return;
+
+    if (this.selectedVideos.has(id)) {
+      this.selectedVideos.clear();
+      this.selectOneVideoId = null;
+      this.showSelectOneActionsModal = false;
+      this.cdr.detectChanges();
+      return;
     }
+
+    this.selectedVideos.clear();
+    this.selectedVideos.add(id);
+    this.selectOneVideoId = id;
+    this.showSelectOneActionsModal = true;
     this.cdr.detectChanges();
+  }
+
+  closeSelectOneActionsModal(): void {
+    this.showSelectOneActionsModal = false;
+    this.cdr.detectChanges();
+  }
+
+  private selectedOneVideo(): { video: VideoView; index: number } | null {
+    const id = (this.selectOneVideoId || '').trim();
+    if (!id) return null;
+    const index = this.videos.findIndex((v) => v.id === id);
+    if (index < 0) return null;
+    return { video: this.videos[index], index };
+  }
+
+  onSelectOneEdit(): void {
+    this.closeSelectOneActionsModal();
+    const sel = this.selectedOneVideo();
+    if (!sel) return;
+    this.editVideo(sel.video);
+    this.isSelectionMode = false;
+    this.selectedVideos.clear();
+    this.selectOneVideoId = null;
+    this.cdr.detectChanges();
+  }
+
+  async onSelectOneDelete(): Promise<void> {
+    this.closeSelectOneActionsModal();
+    const sel = this.selectedOneVideo();
+    if (!sel) return;
+    try {
+      await this.deleteVideoFromGallery(sel.index);
+    } finally {
+      this.isSelectionMode = false;
+      this.selectedVideos.clear();
+      this.selectOneVideoId = null;
+      this.cdr.detectChanges();
+    }
   }
 
   /** Select all videos */
@@ -1474,7 +1833,9 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
       try {
         const video = document.createElement('video') as HTMLVideoElement;
         video.crossOrigin = 'anonymous';
-        video.preload = 'metadata';
+        video.preload = 'auto';
+        video.muted = true;
+        video.playsInline = true;
         video.src = videoUrl;
 
         const cleanup = () => {
@@ -1483,10 +1844,12 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
           
         };
 
-        const onLoaded = () => {
+        const seekToPreviewTime = () => {
           try {
-            video.currentTime = 0.05;
-          } catch (err) {}
+            const dur = Number.isFinite(video.duration) ? video.duration : 0;
+            const target = Math.max(0.1, Math.min(1, dur ? dur * 0.05 : 1));
+            video.currentTime = target;
+          } catch {}
         };
 
         const onSeeked = () => {
@@ -1508,7 +1871,9 @@ export class VideoMemoriesPage implements OnInit, AfterViewInit, OnDestroy {
 
         const onError = () => { cleanup(); resolve(null); };
 
-        video.addEventListener('loadedmetadata', onLoaded, { once: true });
+        // Some files have a black/empty first frame; seeking slightly forward helps.
+        video.addEventListener('loadeddata', seekToPreviewTime, { once: true });
+        video.addEventListener('loadedmetadata', seekToPreviewTime, { once: true });
         video.addEventListener('seeked', onSeeked, { once: true });
         video.addEventListener('error', onError, { once: true });
 

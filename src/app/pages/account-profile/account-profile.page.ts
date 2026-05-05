@@ -16,7 +16,7 @@ interface AccountProfileData {
   role?: AccountRole;
   caregiverInfo?: {
     name: string;
-    relationship?: string;
+    contactEmail?: string;
     contactPhone?: string;
   };
 }
@@ -34,16 +34,17 @@ export class AccountProfilePage implements OnInit {
   email = '';
   photoUrl = '';
   role: AccountRole = undefined;
-  relationship = '';
   phone = '';
   accountCreated: Date | null = null;
 
   isEditing = false;
-  editName = '';
-  editRelationship = '';
+  editFirstName = '';
+  editLastName = '';
+  editEmail = '';
   editPhone = '';
   editPhotoUrl = '';
   isSaving = false;
+  showEditPhotoMenu = false;
 
   constructor(
     private location: Location,
@@ -88,19 +89,34 @@ export class AccountProfilePage implements OnInit {
 
   startInlineEdit(): void {
     this.isEditing = true;
-    this.editName = this.displayName;
-    this.editRelationship = this.relationship;
+    const split = this.splitPersonName(this.displayName);
+    this.editFirstName = split.firstName;
+    this.editLastName = split.lastName;
+    this.editEmail = this.email;
     this.editPhone = this.phone;
     this.editPhotoUrl = this.photoUrl;
+    this.showEditPhotoMenu = false;
   }
 
   cancelInlineEdit(): void {
     if (this.isSaving) return;
     this.isEditing = false;
+    this.showEditPhotoMenu = false;
+  }
+
+  toggleEditPhotoMenu(ev: Event): void {
+    try { ev.stopPropagation(); } catch {}
+    if (!this.isEditing) return;
+    this.showEditPhotoMenu = !this.showEditPhotoMenu;
+  }
+
+  closeEditPhotoMenu(): void {
+    this.showEditPhotoMenu = false;
   }
 
   async pickPhotoFromCamera(): Promise<void> {
     try {
+      this.closeEditPhotoMenu();
       const dataUrl = await this.mediaService.takePhoto();
       this.editPhotoUrl = await this.compressPhotoForProfile(dataUrl);
       this.photoUrl = this.editPhotoUrl;
@@ -111,6 +127,7 @@ export class AccountProfilePage implements OnInit {
 
   async pickPhotoFromGallery(): Promise<void> {
     try {
+      this.closeEditPhotoMenu();
       const dataUrl = await this.mediaService.chooseFromGallery();
       this.editPhotoUrl = await this.compressPhotoForProfile(dataUrl);
       this.photoUrl = this.editPhotoUrl;
@@ -120,7 +137,9 @@ export class AccountProfilePage implements OnInit {
   }
 
   async saveEdits(): Promise<void> {
-    const name = (this.editName || '').trim();
+    const firstName = (this.editFirstName || '').trim();
+    const lastName = (this.editLastName || '').trim();
+    const name = [firstName, lastName].filter(Boolean).join(' ').trim();
     if (!name) {
       await this.appToast.show('Please enter your name.', { color: 'danger' });
       return;
@@ -131,22 +150,28 @@ export class AccountProfilePage implements OnInit {
     await loading.present();
 
     try {
-      const relationship = (this.editRelationship || '').trim();
+      const email = (this.editEmail || '').trim();
       const phone = (this.editPhone || '').trim();
-      const photo = (this.editPhotoUrl || '').trim();
+      let photo = (this.editPhotoUrl || '').trim();
+
+      // If the user selected a new image, upload it to Firebase Storage and store a URL in Firestore.
+      if (photo.startsWith('data:image/')) {
+        photo = await this.firebaseService.updateAccountProfilePhoto(photo);
+      }
 
       await this.firebaseService.updateUserProfile({
         name,
         photo: photo || undefined,
         caregiverInfo: {
           name,
-          relationship: relationship || undefined,
+          contactEmail: email || undefined,
           contactPhone: phone || undefined,
         }
       });
 
       await this.appToast.show('Profile updated successfully!', { color: 'success' });
       this.isEditing = false;
+      this.showEditPhotoMenu = false;
       await this.loadProfile();
     } catch (e: any) {
       await this.appToast.show(e?.message || 'Failed to save profile.', { color: 'danger' });
@@ -161,17 +186,28 @@ export class AccountProfilePage implements OnInit {
       const profile = (await this.firebaseService.getUserProfile()) as AccountProfileData | null;
       if (!profile) return;
 
-      this.email = profile.email || '';
+      this.email = profile.caregiverInfo?.contactEmail || profile.email || '';
       this.role = profile.role;
       this.photoUrl = profile.photo || '';
 
       this.displayName = profile.caregiverInfo?.name || profile.name || profile.email || '';
-      this.relationship = profile.caregiverInfo?.relationship || '';
       this.phone = profile.caregiverInfo?.contactPhone || '';
       this.accountCreated = profile.createdAt ? new Date(profile.createdAt) : null;
     } catch (e) {
       console.warn('AccountProfile loadProfile:', e);
     }
+  }
+
+  private splitPersonName(full: string): { firstName: string; lastName: string } {
+    const raw = (full || '').trim();
+    if (!raw) return { firstName: '', lastName: '' };
+    if (raw.includes(',')) {
+      const [last, first] = raw.split(',').map((s) => s.trim());
+      return { firstName: first || '', lastName: last || '' };
+    }
+    const parts = raw.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return { firstName: parts[0], lastName: '' };
+    return { firstName: parts[0], lastName: parts.slice(1).join(' ') };
   }
 
   private dataUrlByteLength(dataUrl: string): number {

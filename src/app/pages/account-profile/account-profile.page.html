@@ -25,11 +25,21 @@
       <div class="card-header">
         <div class="header-content">
           <div class="header-icon">
-            <ion-icon name="shield-checkmark-outline"></ion-icon>
+            <img *ngIf="photoUrl" [src]="photoUrl" alt="" class="header-avatar-img" />
+            <ion-icon *ngIf="!photoUrl" name="shield-checkmark-outline"></ion-icon>
           </div>
           <div class="header-text">
             <h2>Account Information</h2>
             <p>Caregiver / trusted family details</p>
+          </div>
+        </div>
+        <div class="card-header-actions" *ngIf="isEditing">
+          <button type="button" class="card-menu-btn" (click)="toggleEditPhotoMenu($event)" aria-label="Photo options">
+            <ion-icon name="ellipsis-vertical" aria-hidden="true"></ion-icon>
+          </button>
+          <div class="card-menu" *ngIf="showEditPhotoMenu" (click)="$event.stopPropagation()">
+            <button type="button" class="card-menu__item" (click)="pickPhotoFromCamera()">Take photo</button>
+            <button type="button" class="card-menu__item" (click)="pickPhotoFromGallery()">Choose photo</button>
           </div>
         </div>
       </div>
@@ -65,16 +75,6 @@
           </div>
         </div>
 
-        <div class="detail-item" *ngIf="relationship">
-          <div class="detail-icon">
-            <ion-icon name="heart-outline"></ion-icon>
-          </div>
-          <div class="detail-content">
-            <span class="detail-label">Relationship</span>
-            <span class="detail-value">{{ relationship }}</span>
-          </div>
-        </div>
-
         <div class="detail-item" *ngIf="accountCreated">
           <div class="detail-icon">
             <ion-icon name="time-outline"></ion-icon>
@@ -92,36 +92,52 @@
         </div>
       </div>
       <div class="caregiver-details caregiver-details--edit" *ngIf="isEditing">
-        <div class="photo-actions">
-          <ion-button class="photo-btn" size="small" fill="outline" (click)="pickPhotoFromCamera()" [disabled]="isSaving">
-            Take photo
-          </ion-button>
-          <ion-button class="photo-btn" size="small" fill="outline" (click)="pickPhotoFromGallery()" [disabled]="isSaving">
-            Choose photo
-          </ion-button>
+        <div class="detail-item detail-item--edit">
+          <div class="detail-icon">
+            <ion-icon name="person-outline"></ion-icon>
+          </div>
+          <div class="detail-content">
+            <span class="detail-label">First Name</span>
+            <ion-input [(ngModel)]="editFirstName" type="text" placeholder="First name"></ion-input>
+          </div>
         </div>
 
-        <ion-item lines="none" class="input-item">
-          <ion-icon name="person-outline" slot="start" aria-hidden="true"></ion-icon>
-          <ion-input [(ngModel)]="editName" placeholder="Full name"></ion-input>
-        </ion-item>
+        <div class="detail-item detail-item--edit">
+          <div class="detail-icon">
+            <ion-icon name="person-outline"></ion-icon>
+          </div>
+          <div class="detail-content">
+            <span class="detail-label">Last Name</span>
+            <ion-input [(ngModel)]="editLastName" type="text" placeholder="Last name"></ion-input>
+          </div>
+        </div>
 
-        <ion-item lines="none" class="input-item">
-          <ion-icon name="heart-outline" slot="start" aria-hidden="true"></ion-icon>
-          <ion-input [(ngModel)]="editRelationship" placeholder="Relationship (optional)"></ion-input>
-        </ion-item>
+        <div class="detail-item detail-item--edit">
+          <div class="detail-icon">
+            <ion-icon name="mail-outline"></ion-icon>
+          </div>
+          <div class="detail-content">
+            <span class="detail-label">Email Address</span>
+            <ion-input [(ngModel)]="editEmail" type="email" placeholder="Email (optional)"></ion-input>
+          </div>
+        </div>
 
-        <ion-item lines="none" class="input-item">
-          <ion-icon name="call-outline" slot="start" aria-hidden="true"></ion-icon>
-          <ion-input [(ngModel)]="editPhone" placeholder="Phone (optional)" inputmode="tel"></ion-input>
-        </ion-item>
+        <div class="detail-item detail-item--edit">
+          <div class="detail-icon">
+            <ion-icon name="call-outline"></ion-icon>
+          </div>
+          <div class="detail-content">
+            <span class="detail-label">Phone Number</span>
+            <ion-input [(ngModel)]="editPhone" type="tel" placeholder="Phone (optional)" inputmode="tel"></ion-input>
+          </div>
+        </div>
 
-        <div class="edit-actions">
-          <ion-button expand="block" class="save-btn" (click)="saveEdits()" [disabled]="isSaving">
+        <div class="form-actions-row">
+          <ion-button size="small" class="form-action-btn primary" (click)="saveEdits()" [disabled]="isSaving">
             <ion-spinner *ngIf="isSaving" name="crescent"></ion-spinner>
             <span *ngIf="!isSaving">Save</span>
           </ion-button>
-          <ion-button expand="block" fill="outline" color="medium" (click)="cancelInlineEdit()" [disabled]="isSaving">
+          <ion-button size="small" class="form-action-btn" fill="outline" (click)="cancelInlineEdit()" [disabled]="isSaving">
             Cancel
           </ion-button>
         </div>

@@ -227,91 +227,59 @@
 }
 
 // Selection mode styles
-.selection-header {
-  background: transparent;
-  padding: 8px 20px;
-  margin-bottom: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  
-  .selection-controls {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
-    
-    .cancel-btn,
-    .select-all-btn,
-    .delete-btn {
-      --background: transparent;
-      --border-radius: 999px;
-      --border-width: 0;
-      --padding-start: 14px;
-      --padding-end: 14px;
-      --padding-top: 6px;
-      --padding-bottom: 6px;
-      font-weight: 600;
-      font-size: 12px;
-      min-height: 32px;
-      border: none;
-      white-space: nowrap;
-      
-      ion-icon {
-        font-size: 14px;
-        margin-right: 4px;
-      }
-    }
-    
-    .cancel-btn {
-      --color: #6b7280;
-      box-shadow: 0 2px 10px rgba(107, 114, 128, 0.2);
-      
-      &:hover {
-        --background: rgba(107, 114, 128, 0.1);
-      }
-      &:active {
-        transform: scale(0.98);
-      }
-    }
-
-    .select-all-btn {
-      --color: var(--app-primary);
-      box-shadow: 0 2px 12px rgba(var(--app-primary-rgb), 0.2);
-      
-      &:hover {
-        --background: rgba(var(--app-primary-rgb), 0.1);
-      }
-      &:active {
-        transform: scale(0.98);
-      }
-    }
-
-    .delete-btn {
-      --color: #dc2626;
-      box-shadow: 0 2px 12px rgba(220, 38, 38, 0.18);
-      
-      &:hover {
-        --background: rgba(220, 38, 38, 0.1);
-      }
-      &:active {
-        transform: scale(0.98);
-      }
-    }
-  }
-  
-  .selection-count {
-    text-align: center;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--app-text);
-  }
-}
-
-.select-multiple-fab {
+.add-video-fab {
   --background: var(--app-primary);
   --background-activated: #5e3575;
   --color: white;
+}
+
+.header-menu-modal {
+  padding: 18px 18px 16px;
+}
+
+.modal-overlay.header-menu-overlay {
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding-top: 92px; // place near the header 3-dots
+  padding-right: 16px;
+  padding-left: 16px;
+  padding-bottom: 16px;
+}
+
+.modal-overlay.header-menu-overlay .header-menu-modal {
+  max-width: 320px;
+  width: 100%;
+}
+
+.header-menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.header-menu-action {
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.04);
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  text-align: left;
+  color: #111827;
+}
+
+.header-menu-action.danger {
+  color: #dc2626;
+}
+
+.header-menu-action.cancel {
+  color: #6b7280;
+}
+
+.header-menu-action:active {
+  background: rgba(var(--app-primary-rgb), 0.10);
 }
 
 .gallery-item.selected {
@@ -347,7 +315,84 @@
   position: fixed;
   inset: 0;
   z-index: 10000;
-  background: #000;
+  // Avoid “black” bars when the video is smaller than the viewport.
+  background: linear-gradient(
+    180deg,
+    rgba(var(--app-primary-rgb), 0.18) 0%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.reels-topbar {
+  position: absolute;
+  top: 80px;
+  left: 10px;
+  right: 10px;
+  z-index: 10002;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.reels-topbar__spacer {
+  flex: 1;
+}
+
+.reels-back-btn,
+.reels-menu-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.reels-back-btn ion-icon,
+.reels-menu-btn ion-icon {
+  font-size: 22px;
+}
+
+.reels-menu {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  min-width: 160px;
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.reels-menu__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: transparent;
+  border: 0;
+  font-weight: 700;
+  font-size: 14px;
+  color: #111827;
+}
+
+.reels-menu__item.danger {
+  color: #b42318;
+}
+
+.reels-menu__item:active {
+  background: rgba(var(--app-primary-rgb), 0.08);
 }
 
 .reels-feed {
@@ -356,24 +401,32 @@
   overflow-y: auto;
   scroll-snap-type: y mandatory;
   -webkit-overflow-scrolling: touch;
+  height: 100%;
+  width: 100%;
+  overscroll-behavior-y: none;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+  scroll-padding-block: 0px;
 }
 
 .reel {
-  height: 100vh;
+  height: 100%;
   width: 100%;
   scroll-snap-align: start;
+  scroll-snap-stop: always;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #000;
+  background: transparent;
+  overflow: hidden;
 }
 
 .reel__video {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  background: #000;
+  object-fit: cover;
+  background: transparent;
 }
 
 .reel__caption {
@@ -381,9 +434,32 @@
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 18px 16px 26px;
+  padding: 18px 16px 34px;
   background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.65) 70%, rgba(0,0,0,0.78) 100%);
   pointer-events: none;
+}
+
+.reel__time-row {
+  pointer-events: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.92);
+  margin-bottom: 6px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  max-width: 92%;
+}
+
+.reel__seek {
+  --bar-background: rgba(255, 255, 255, 0.25);
+  --bar-background-active: rgba(255, 255, 255, 0.9);
+  --knob-background: #ffffff;
+  --pin-background: rgba(0, 0, 0, 0.65);
+  --pin-color: #fff;
+  margin: 0 0 14px 0;
+  pointer-events: auto;
 }
 
 .reel__title {
@@ -393,27 +469,47 @@
   line-height: 1.25;
   text-shadow: 0 2px 10px rgba(0,0,0,0.35);
   max-width: 90%;
+  margin-top: 4px;
 }
 
-.reels-close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 42px;
-  height: 42px;
+.reel__rename {
+  pointer-events: auto;
+  max-width: 92%;
+}
+
+.reel__rename-input {
+  --background: rgba(255, 255, 255, 0.10);
+  --color: #fff;
+  --padding-start: 12px;
+  --padding-end: 12px;
+  --padding-top: 10px;
+  --padding-bottom: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.reel__rename-actions {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+}
+
+.reel__rename-btn {
+  border: 0;
   border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.22);
-  background: rgba(0,0,0,0.35);
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 10001;
+  padding: 10px 14px;
+  font-weight: 800;
+  font-size: 13px;
 }
 
-.reels-close ion-icon {
-  font-size: 22px;
+.reel__rename-btn.cancel {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.reel__rename-btn.save {
+  background: rgba(var(--app-primary-rgb), 0.92);
+  color: #fff;
 }
 
 .gallery-grid {
@@ -439,9 +535,10 @@
   border-radius: 14px;
   overflow: hidden;
   cursor: pointer;
-  background: rgba(var(--app-primary-rgb), 0.06);
-  border: 1px solid rgba(var(--app-primary-rgb), 0.14);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(var(--app-primary-rgb), 0.05));
+  border: 2px solid rgba(var(--app-primary-rgb), 0.12);
   transition: transform 0.2s ease;
+  box-shadow: 0 8px 24px rgba(var(--app-primary-rgb), 0.10);
   
   &:hover {
     transform: scale(1.02);
@@ -451,13 +548,25 @@
     position: relative;
     width: 100%;
     height: 100%;
+    border-radius: inherit;
+    overflow: hidden;
     
     .video-thumb-img {
       width: 100%;
       height: 100%;
       object-fit: contain;
       display: block;
-      background: rgba(var(--app-primary-rgb), 0.06);
+      background: transparent;
+    }
+
+    .video-thumb-video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      background: transparent;
+      border-radius: inherit;
+      overflow: hidden;
     }
     
     .play-overlay {
@@ -465,13 +574,15 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      background: rgba(0, 0, 0, 0.6);
+      background: rgba(126, 71, 152, 0.65);
       border-radius: 50%;
       width: 40px;
       height: 40px;
       display: flex;
       align-items: center;
       justify-content: center;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.22);
+      pointer-events: none;
       
       ion-icon {
         color: white;
@@ -536,55 +647,7 @@
 }
 
 
-.empty-state {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  
-  .empty-icon {
-    font-size: 80px;
-    color: var(--app-primary);
-    margin-bottom: 24px;
-  }
-  
-  .empty-title {
-    font-size: 28px;
-    font-weight: 700;
-    color: var(--app-primary);
-    margin-bottom: 12px;
-  }
-  
-  .empty-subtitle {
-    font-size: 16px;
-    color: var(--app-primary);
-    margin-bottom: 32px;
-    opacity: 0.85;
-  }
-  
-  .empty-btn {
-    --color: white;
-    --background: linear-gradient(135deg, var(--app-primary) 0%, var(--app-primary) 100%);
-    --border-radius: 999px;
-    --padding-start: 32px;
-    --padding-end: 32px;
-    font-weight: 600;
-    height: 48px;
-    box-shadow: 0 8px 24px rgba(var(--app-primary-rgb), 0.3);
-    
-    &:hover {
-      --background: linear-gradient(135deg, var(--app-primary) 0%, var(--app-primary-tint) 100%);
-      transform: translateY(-2px);
-      box-shadow: 0 12px 32px rgba(var(--app-primary-rgb), 0.4);
-    }
-  }
-}
-
+/* Illustrated empty: global `empty-state-illustrated.scss` + `.memories-empty-shell` */
 
 .detail-overlay {
   position: fixed;
@@ -592,9 +655,9 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background: transparent;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.30));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -838,9 +901,9 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background: transparent;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.30));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   align-items: center;
   justify-content: center;

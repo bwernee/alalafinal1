@@ -261,6 +261,135 @@ ion-content.lavender-content::part(scroll) {
   }
 }
 
+.header-avatar-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.card-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card-header .header-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-header-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.edit-inline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.edit-inline-input {
+  flex: 1;
+  --padding-start: 0px;
+  --padding-end: 0px;
+  --padding-top: 6px;
+  --padding-bottom: 6px;
+  --background: transparent;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.edit-inline-icon-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border: none;
+  border-radius: 12px;
+  background: rgba(var(--app-primary-rgb), 0.08);
+  color: var(--app-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  ion-icon {
+    font-size: 20px;
+  }
+}
+
+.edit-select {
+  width: 100%;
+  --padding-start: 0px;
+  --padding-end: 0px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.edit-select::part(text) {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.card-menu-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--app-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  ion-icon {
+    font-size: 22px;
+  }
+}
+
+.card-menu {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  width: 190px;
+  background: #ffffff;
+  border: 1.5px solid rgba(var(--app-primary-rgb), 0.16);
+  border-radius: 16px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+  padding: 8px;
+  z-index: 50;
+}
+
+.card-menu__item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 10px 10px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--app-text);
+  border-radius: 12px;
+  cursor: pointer;
+
+  &:active {
+    background: rgba(var(--app-primary-rgb), 0.08);
+  }
+}
+
 
 .cute-card {
   background: #ffffff;
@@ -386,6 +515,67 @@ ion-content.lavender-content::part(scroll) {
       }
     }
   }
+}
+
+/* Edit mode: make inputs feel like the read-only rows (3rd screenshot) */
+.detail-item--edit {
+  align-items: flex-start;
+}
+
+.detail-item--edit .detail-content {
+  gap: 6px;
+}
+
+.detail-item--edit ion-input {
+  --padding-start: 0px;
+  --padding-end: 0px;
+  --padding-top: 6px;
+  --padding-bottom: 6px;
+  --background: transparent;
+  font-weight: 600;
+  color: var(--app-text);
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.detail-item--edit ion-input input {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.detail-item--edit ion-datetime-button {
+  --padding-start: 0;
+  --padding-end: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.detail-item--edit ion-datetime-button {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.detail-item--segment ion-segment {
+  margin-top: 4px;
+}
+
+.form-actions-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.form-action-btn {
+  flex: 1;
+  height: 40px;
+  font-weight: 700;
+  --border-radius: 999px;
+  --box-shadow: none;
+}
+
+.form-action-btn.primary {
+  --background: var(--app-primary);
+  --color: #ffffff;
 }
 
 

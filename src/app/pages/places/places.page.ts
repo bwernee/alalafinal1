@@ -43,6 +43,7 @@ export class PlacesPage implements OnInit, OnDestroy {
 
   // Edit modal
   showEditModal = false;
+  showCardMenu = false;
   editCardLabel = '';
   editCardImage = '';
   @ViewChild('editImageInput') editImageInput!: ElementRef<HTMLInputElement>;
@@ -356,6 +357,26 @@ export class PlacesPage implements OnInit, OnDestroy {
     this.openEditModal();
   }
 
+  toggleCardMenu(ev: Event): void {
+    try { ev.stopPropagation(); } catch {}
+    if (this.isPatientMode || !this.currentCard) return;
+    this.showCardMenu = !this.showCardMenu;
+  }
+
+  closeCardMenu(): void {
+    this.showCardMenu = false;
+  }
+
+  onMenuEdit(): void {
+    this.closeCardMenu();
+    void this.editCurrentCard();
+  }
+
+  onMenuDelete(): void {
+    this.closeCardMenu();
+    void this.deleteCurrentCard();
+  }
+
   openEditModal() {
     if (!this.currentCard) return;
     this.editCardLabel = this.currentCard.label || '';
@@ -365,6 +386,7 @@ export class PlacesPage implements OnInit, OnDestroy {
 
   closeEditModal() {
     this.showEditModal = false;
+    this.showCardMenu = false;
     this.editCardLabel = '';
     this.editCardImage = '';
   }

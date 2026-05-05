@@ -21,38 +21,36 @@
         </ion-button>
       </div>
     </app-global-header>
-  </div>
-
-  <div class="area-actions-top" *ngIf="currentCard && !isPatientMode">
-    <button type="button" class="action-btn edit-btn" (click)="editCurrentCard()">
-      Edit
-    </button>
-    <button type="button" class="action-btn delete-btn" (click)="deleteCurrentCard()">
-      Delete
-    </button>
-  </div>
-  
-  <div class="page-body" style="padding-bottom: 80px;">
     
-    <div *ngIf="!currentCard" class="empty-state empty-state--rich">
-      <div class="empty-card">
-        <div class="empty-badge" aria-hidden="true">
-          <ion-icon name="people-outline"></ion-icon>
+    <div class="page-body">
+    
+    <div *ngIf="!currentCard" class="empty-state empty-state--illustrated">
+      <div class="empty-state__blob" aria-hidden="true"></div>
+      <div class="empty-state__card">
+        <span class="empty-state__pin empty-state__pin--tr" aria-hidden="true">
+          <ion-icon name="person-add-outline"></ion-icon>
+        </span>
+        <span class="empty-state__pin empty-state__pin--bl" aria-hidden="true">
+          <ion-icon name="folder-outline"></ion-icon>
+        </span>
+        <div class="empty-state__card-inner">
+          <ion-icon name="people" class="empty-state__main-icon" aria-hidden="true"></ion-icon>
         </div>
-        <h2 class="empty-title">Ready for your first person?</h2>
-        <p class="empty-subtitle" *ngIf="!isPatientMode">
-          Add a name and photo below—or tap + in the header when you’re ready.
-        </p>
-        <p class="empty-subtitle" *ngIf="isPatientMode">No people have been added yet.</p>
-        <ion-button
-          class="empty-btn"
-          [routerLink]="['/add-flashcard']"
-          [queryParams]="{ defaultCategory: 'people' }"
-          *ngIf="!isPatientMode">
-          <ion-icon name="add-circle-outline" slot="start"></ion-icon>
-          Add a person
-        </ion-button>
       </div>
+      <h2 class="empty-state__title">Ready for your first person?</h2>
+      <p class="empty-state__copy" *ngIf="!isPatientMode">
+        Add a name and photo—or tap + in the header when you’re ready.
+      </p>
+      <p class="empty-state__copy" *ngIf="isPatientMode">No people have been added yet.</p>
+      <button
+        type="button"
+        class="empty-state__cta"
+        *ngIf="!isPatientMode"
+        routerLink="/add-flashcard"
+        [queryParams]="{ defaultCategory: 'people' }">
+        <ion-icon name="add" aria-hidden="true"></ion-icon>
+        Add a person
+      </button>
     </div>
 
     
@@ -63,6 +61,16 @@
           <div class="name-tag" [title]="currentCard.label || 'Unnamed'">
             {{ currentCard.label || 'Unnamed' }}
           </div>
+        </div>
+      </div>
+
+      <div class="card-menu-anchor" *ngIf="!isPatientMode">
+        <button type="button" class="card-menu-btn" (click)="toggleCardMenu($event)" aria-label="Card menu">
+          <ion-icon name="ellipsis-vertical"></ion-icon>
+        </button>
+        <div class="card-menu" *ngIf="showCardMenu" (click)="$event.stopPropagation()">
+          <button type="button" class="card-menu__item" (click)="onMenuEdit()">Edit</button>
+          <button type="button" class="card-menu__item danger" (click)="onMenuDelete()">Delete</button>
         </div>
       </div>
 
@@ -132,6 +140,7 @@
           </button>
         </div>
       </div>
+    </div>
     </div>
   </div>
 

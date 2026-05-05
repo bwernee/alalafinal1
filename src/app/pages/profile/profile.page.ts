@@ -44,6 +44,8 @@ export class ProfilePage implements OnInit, ViewWillEnter {
   patientId = '';
   patientDocId = '';
   patientPhotoUploadBusy = false;
+  showPatientEditPhotoMenu = false;
+  editBirthdayPickerOpen = false;
 
   isEditingPatient = false;
   editNickname = '';
@@ -552,6 +554,7 @@ export class ProfilePage implements OnInit, ViewWillEnter {
   async openProfilePatientMenu(ev: Event): Promise<void> {
     ev.stopPropagation();
     if (this.isPatientMode) return;
+    this.showPatientEditPhotoMenu = false;
     const pop = await this.popoverCtrl.create({
       component: PatientDashboardMenuPopoverComponent,
       componentProps: { variant: 'profile' },
@@ -680,6 +683,7 @@ export class ProfilePage implements OnInit, ViewWillEnter {
   startEditPatient() {
     if (this.isPatientMode) return;
     this.isEditingPatient = true;
+    this.showPatientEditPhotoMenu = false;
     const p = this.patientInfo;
     this.editNickname = (p?.nickname || '').toString();
     this.editFirstName = (p?.firstName || '').toString();
@@ -696,7 +700,37 @@ export class ProfilePage implements OnInit, ViewWillEnter {
 
   cancelEditPatient() {
     if (this.isSavingPatient) return;
+    this.showPatientEditPhotoMenu = false;
     void this.maybeDiscardEditPatient();
+  }
+
+  togglePatientEditPhotoMenu(ev: Event): void {
+    try { ev.stopPropagation(); } catch {}
+    if (!this.isEditingPatient || this.isPatientMode) return;
+    this.showPatientEditPhotoMenu = !this.showPatientEditPhotoMenu;
+  }
+
+  private closePatientEditPhotoMenu(): void {
+    this.showPatientEditPhotoMenu = false;
+  }
+
+  onPatientEditTakePhoto(): void {
+    this.closePatientEditPhotoMenu();
+    void this.savePatientPhotoFromSource('camera');
+  }
+
+  onPatientEditChoosePhoto(): void {
+    this.closePatientEditPhotoMenu();
+    void this.savePatientPhotoFromSource('gallery');
+  }
+
+  openEditBirthdayPicker(): void {
+    if (!this.isEditingPatient || this.isPatientMode) return;
+    this.editBirthdayPickerOpen = true;
+  }
+
+  closeEditBirthdayPicker(): void {
+    this.editBirthdayPickerOpen = false;
   }
 
   private hasEditDraft(): boolean {

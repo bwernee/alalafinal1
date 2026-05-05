@@ -10,54 +10,31 @@
   width: 100%;
   max-width: 520px;
   margin-inline: auto;
-  padding: 12px 20px;
-  gap: 12px;
+  padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+  gap: 6px;
   box-sizing: border-box;
+}
+
+.menu-placeholder {
+  flex: 0;
+  min-height: 0;
 }
 
 .panel {
   background: rgba(255, 255, 255, 0.93);
-  border-radius: 18px;
+  border-radius: 16px;
   border: 2px solid rgba(var(--app-primary-rgb), 0.12);
   box-shadow: 0 10px 30px rgba(var(--app-primary-rgb), 0.12);
-  padding: 18px;
+  padding: 14px;
 }
 
 .panel-title {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   font-size: 22px;
   font-weight: 800;
   color: var(--app-text);
   text-align: center;
   line-height: 1.2;
-}
-
-.panel-lead {
-  margin: 0 0 16px;
-  font-size: 15px;
-  line-height: 1.5;
-  color: #6b7280;
-  text-align: center;
-}
-
-.instruction-list {
-  margin: 0 0 14px;
-  padding-left: 18px;
-  color: #6b7280;
-  font-size: 14px;
-  line-height: 1.55;
-
-  li + li {
-    margin-top: 6px;
-  }
-}
-
-.hint {
-  margin-top: 12px;
-  color: #6b7280;
-  font-size: 14px;
-  line-height: 1.6;
-  text-align: center;
 }
 
 .btn-grid {
@@ -67,8 +44,8 @@
 
 ion-button.big-btn {
   --border-radius: 999px;
-  --padding-top: 18px;
-  --padding-bottom: 18px;
+  --padding-top: 14px;
+  --padding-bottom: 14px;
   font-size: 18px;
   font-weight: 800;
   text-transform: none;
@@ -82,7 +59,9 @@ ion-button.secondary {
 .game {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
   flex: 1;
   min-height: 0;
 }
@@ -92,8 +71,8 @@ ion-button.secondary {
   background: rgba(255, 255, 255, 0.92);
   border: 2px solid rgba(var(--app-primary-rgb), 0.1);
   border-radius: 999px;
-  padding: 8px 14px;
-  font-size: 14px;
+  padding: 6px 12px;
+  font-size: 13px;
   color: var(--app-text);
   font-weight: 600;
 }
@@ -103,9 +82,9 @@ ion-button.secondary {
   --silhouette-panel-bg: #ced4dc;
 
   align-self: center;
-  width: min(240px, 85vw);
-  height: min(240px, 85vw);
-  border-radius: 20px;
+  width: min(220px, 78vw);
+  height: min(220px, 78vw);
+  border-radius: 18px;
   background: var(--silhouette-panel-bg);
   border: 2px solid rgba(var(--app-primary-rgb), 0.12);
   overflow: hidden;
@@ -171,15 +150,15 @@ ion-button.secondary {
 .choices {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: auto;
-  padding-bottom: 8px;
+  gap: 8px;
+  margin-top: 4px;
+  padding-bottom: 4px;
 }
 
 ion-button.choice-btn {
   --border-radius: 999px;
-  --padding-top: 16px;
-  --padding-bottom: 16px;
+  --padding-top: 12px;
+  --padding-bottom: 12px;
   font-size: 16px;
   font-weight: 700;
   text-transform: none;

@@ -5,7 +5,7 @@
   background: var(--app-bg-gradient);
   font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   min-height: 100vh;
-  padding: 12px 0 28px;
+  padding: 8px 0 16px;
   position: relative;
 
   &::before {
@@ -23,22 +23,22 @@
 }
 
 .flashcard-games-screen .lavender-container.app-container {
-  padding-bottom: 32px !important;
+  padding-bottom: 16px !important;
 }
 
 .flashcard-games-screen .app-action-card .app-card-text {
-  gap: 10px;
+  gap: 6px;
   align-items: flex-start;
   text-align: left;
 }
 
 .flashcard-games-screen .flashcard-play-btn {
-  margin-top: 8px;
+  margin-top: 6px;
   background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
   border: 2px solid rgba(255, 255, 255, 0.45);
   border-radius: var(--app-radius-md, 16px);
-  padding: 12px 24px;
+  padding: 10px 18px;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;

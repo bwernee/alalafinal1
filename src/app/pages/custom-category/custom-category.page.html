@@ -21,27 +21,34 @@
         </ion-button>
       </div>
     </app-global-header>
-  </div>
-
-  <div class="area-actions-top" *ngIf="currentCard && !isPatientMode">
-    <button type="button" class="action-btn edit-btn" (click)="editCurrentCard()">
-      Edit
-    </button>
-    <button type="button" class="action-btn delete-btn" (click)="deleteCurrentCard()">
-      Delete
-    </button>
-  </div>
   
-  <div class="page-body" style="padding-bottom: 80px;">
+    <div class="page-body">
     
-    <div *ngIf="!currentCard" class="empty-state">
-      <ion-icon class="empty-icon" name="grid-outline"></ion-icon>
-      <h2 class="empty-title">No Items yet</h2>
-      <p class="empty-subtitle" *ngIf="!isPatientMode">Tap the + to add an item.</p>
-      <ion-button class="empty-btn" [routerLink]="['/add-flashcard']" [queryParams]="{ defaultCategoryId: id }" *ngIf="!isPatientMode">
-        <ion-icon name="add" slot="start"></ion-icon>
+    <div *ngIf="!currentCard" class="empty-state empty-state--illustrated">
+      <div class="empty-state__blob" aria-hidden="true"></div>
+      <div class="empty-state__card">
+        <span class="empty-state__pin empty-state__pin--tr" aria-hidden="true">
+          <ion-icon name="person-add-outline"></ion-icon>
+        </span>
+        <span class="empty-state__pin empty-state__pin--bl" aria-hidden="true">
+          <ion-icon name="folder-outline"></ion-icon>
+        </span>
+        <div class="empty-state__card-inner">
+          <ion-icon name="grid" class="empty-state__main-icon" aria-hidden="true"></ion-icon>
+        </div>
+      </div>
+      <h2 class="empty-state__title">No Items yet</h2>
+      <p class="empty-state__copy" *ngIf="!isPatientMode">Tap the + to add an item.</p>
+      <p class="empty-state__copy" *ngIf="isPatientMode">No items have been added to this category yet.</p>
+      <button
+        type="button"
+        class="empty-state__cta"
+        *ngIf="!isPatientMode"
+        routerLink="/add-flashcard"
+        [queryParams]="{ defaultCategoryId: id }">
+        <ion-icon name="add" aria-hidden="true"></ion-icon>
         Add Item
-      </ion-button>
+      </button>
     </div>
 
     
@@ -52,6 +59,16 @@
           <div class="name-tag" [title]="currentCard.label || 'Untitled'">
             {{ currentCard.label || 'Untitled' }}
           </div>
+        </div>
+      </div>
+      
+      <div class="card-menu-anchor" *ngIf="!isPatientMode">
+        <button type="button" class="card-menu-btn" (click)="toggleCardMenu($event)" aria-label="Card menu">
+          <ion-icon name="ellipsis-vertical"></ion-icon>
+        </button>
+        <div class="card-menu" *ngIf="showCardMenu" (click)="$event.stopPropagation()">
+          <button type="button" class="card-menu__item" (click)="onMenuEdit()">Edit</button>
+          <button type="button" class="card-menu__item danger" (click)="onMenuDelete()">Delete</button>
         </div>
       </div>
 
@@ -121,6 +138,7 @@
           </button>
         </div>
       </div>
+    </div>
     </div>
   </div>
 
