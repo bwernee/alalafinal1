@@ -17,6 +17,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FirebaseService } from '../../services/firebase.service';
 import { ProgressPage } from '../progress/progress.page';
+import { AlertController, Platform } from '@ionic/angular';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // TYPE DEFINITIONS
@@ -133,6 +134,9 @@ export class NameThatMemoryPage implements OnInit, OnDestroy {
   
   /** The card shown for the current question */
   currentCard: GameCard | null = null;
+
+  /** Intro screen before starting */
+  showIntro = true;
   
   /** 4 answer options (shuffled, includes the correct answer) */
   options: string[] = [];
@@ -216,8 +220,12 @@ export class NameThatMemoryPage implements OnInit, OnDestroy {
   constructor(
     private router: Router,
     private route: ActivatedRoute,
-    private firebaseService: FirebaseService
+    private firebaseService: FirebaseService,
+    private alertCtrl: AlertController,
+    private platform: Platform
   ) {}
+  
+  private hwBackSub?: { unsubscribe: () => void };
 
   // ═══════════════════════════════════════════════════════════════════════════════
   // LIFECYCLE HOOKS
@@ -256,11 +264,26 @@ export class NameThatMemoryPage implements OnInit, OnDestroy {
   ionViewWillEnter() {
     this.userCategories = this.getAllUserCategories();
     this.computeCounts();
+
+    // Always start over when returning to this game.
+    if (this.selectedFilter) {
+      this.setupNewRun();
+    }
+    this.showIntro = true;
+
+    // Hardware back button confirmation.
+    try {
+      this.hwBackSub?.unsubscribe();
+      this.hwBackSub = this.platform.backButton.subscribeWithPriority(10, () => {
+        void this.onBackTapped();
+      });
+    } catch {}
   }
 
   ngOnDestroy() {
     try { this.flashcardsUnsub?.(); } catch {}
     window.removeEventListener('card-deleted', () => {});
+    try { this.hwBackSub?.unsubscribe(); } catch {}
   }
 
   /** Apply ?builtin= / ?custom= / legacy ?category= after Firebase prime. */
@@ -348,8 +371,13 @@ export class NameThatMemoryPage implements OnInit, OnDestroy {
     this.shouldCompleteAfterResult = false;
     this.askedLabels.clear();
     this.gameStartTime = Date.now();
+    this.showIntro = true;
 
-    // Start the game if there are cards
+    // Start happens after user presses Start on intro screen
+  }
+
+  startGameFromIntro() {
+    this.showIntro = false;
     if (this.gameCards.length > 0 && this.totalQuestions > 0) {
       this.startNewQuestion();
     }
@@ -779,7 +807,56 @@ export class NameThatMemoryPage implements OnInit, OnDestroy {
 
   /** Mag-navigate balik sa home */
   goBack() {
-    void this.router.navigate(['/brain-games']);
+    void this.onBackTapped();
+  }
+
+  async onBackTapped() {
+    // If no question started yet, allow leaving without prompt.
+    const midGame =
+      (this.currentQuestion > 0) ||
+      this.showResult ||
+      this.showGameComplete ||
+      (this.correctAnswers > 0) ||
+      (this.skipCount > 0);
+
+    if (!midGame) {
+      this.resetForRestart();
+      void this.router.navigate(['/brain-games'], { replaceUrl: true });
+      return;
+    }
+
+    const alert = await this.alertCtrl.create({
+      header: 'Leave this game?',
+      message: 'If you leave now, your progress will be lost. Next time you open this game, it will start over.',
+      buttons: [
+        { text: 'Continue', role: 'cancel' },
+        {
+          text: 'Leave',
+          role: 'confirm',
+          handler: () => {
+            this.resetForRestart();
+            void this.router.navigate(['/brain-games'], { replaceUrl: true });
+          }
+        }
+      ]
+    });
+    await alert.present();
+  }
+
+  private resetForRestart() {
+    this.currentCard = null;
+    this.options = [];
+    this.currentQuestion = 0;
+    this.totalQuestions = 10;
+    this.correctAnswers = 0;
+    this.skipCount = 0;
+    this.skippedCardIds = [];
+    this.showResult = false;
+    this.isCorrect = false;
+    this.showGameComplete = false;
+    this.shouldCompleteAfterResult = false;
+    this.askedLabels.clear();
+    this.gameStartTime = 0;
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════

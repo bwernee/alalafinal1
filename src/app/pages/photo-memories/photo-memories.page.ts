@@ -62,6 +62,7 @@ const CARDS_PREFIX   = 'alala_cards_';
 })
 export class PhotoMemoriesPage implements OnInit, OnDestroy {
   isPatientMode = false;
+  isLoading = false;
 
   cards: UnifiedCard[] = [];
   idx = -1;
@@ -156,6 +157,7 @@ export class PhotoMemoriesPage implements OnInit, OnDestroy {
 
   
   private async loadAll() {
+    this.isLoading = true;
     try {
       const firebaseCards = await this.firebaseService.getGameFlashcardsOnce();
 
@@ -200,6 +202,8 @@ export class PhotoMemoriesPage implements OnInit, OnDestroy {
     } catch (error) {
       console.error('Failed to load photo memories from Firebase:', error);
       this.cards = [];
+    } finally {
+      this.isLoading = false;
     }
   }
 

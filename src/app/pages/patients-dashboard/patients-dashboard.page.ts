@@ -46,6 +46,9 @@ export class PatientsDashboardPage implements OnInit, OnDestroy {
   isLoading = false;
   private patientsUnsub?: Unsubscribe;
 
+  accountDisplayName = '';
+  accountPhotoUrl = '';
+
   // Inline add-patient form state
   showAddForm = false;
   newPatientFirstName = '';
@@ -120,6 +123,9 @@ export class PatientsDashboardPage implements OnInit, OnDestroy {
       if (!uid) return;
       const profile = await this.firebaseService.getUserProfile(uid);
       const role = profile?.role;
+      this.accountDisplayName =
+        profile?.caregiverInfo?.name || profile?.name || profile?.firstName || profile?.email || '';
+      this.accountPhotoUrl = profile?.photo || '';
       this.isTrustedFamilyMember = role === 'family_member';
       this.isPrimaryCaregiver = role !== 'patient' && role !== 'family_member';
       if (this.isTrustedFamilyMember) {
@@ -132,6 +138,10 @@ export class PatientsDashboardPage implements OnInit, OnDestroy {
       this.isPrimaryCaregiver = true;
       this.isTrustedFamilyMember = false;
     }
+  }
+
+  openAccountProfile(): void {
+    void this.router.navigate(['/account-profile']);
   }
 
   private setupAccessRequestListeners(): void {

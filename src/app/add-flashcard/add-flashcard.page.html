@@ -1,47 +1,80 @@
-<ion-header>
-  <ion-toolbar class="lavender-header">
-    <ion-buttons slot="start">
-      <ion-button (click)="closeModal()" fill="clear" aria-label="Back">
-        <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-title class="lavender-title">{{ isEditMode ? 'Edit Flashcard' : 'Add Flashcard' }}</ion-title>
-    <ion-buttons slot="end">
-      <ion-button 
-        (click)="saveFlashcard()" 
-        [disabled]="isSaving || !name || (!isEditMode && !image) || (activeTarget==='custom' && !selectedCustomCategoryId)"
-        fill="clear"
-        class="save-btn">
-        <ion-icon name="checkmark-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content class="lavender-content" [scrollY]="true">
-  <div class="lavender-form">
+  <div class="lavender-container add-flashcard-wrap">
+    <app-global-header>
+      <div gh-left>
+        <ion-buttons>
+          <ion-button class="back-btn" fill="clear" (click)="onBack()" aria-label="Back">
+            <ion-icon name="arrow-back-outline" slot="icon-only"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </div>
+      <div gh-center>
+        <div class="app-header__body">
+          <h1 class="app-header__title">{{ isEditMode ? 'Edit Flashcard' : 'Add Flashcard' }}</h1>
+          <p class="app-header__subtitle">Save a photo and voice memory</p>
+        </div>
+      </div>
+      <div gh-right>
+        <ion-buttons>
+          <ion-button
+            (click)="saveFlashcard()"
+            [disabled]="isSaving"
+            fill="clear"
+            class="save-btn"
+            aria-label="Save flashcard">
+            <ion-icon name="checkmark-outline" slot="icon-only"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </div>
+    </app-global-header>
     
-    <div class="category-select-wrapper" *ngIf="fromCategoryMatch">
-      <ion-item class="lavender-item">
-        <ion-label>Category</ion-label>
-        <ion-select
-          interface="popover"
-          [(ngModel)]="selectedCategoryKey"
-          (ionChange)="onCategorySelectChange($event.detail.value)">
-          <ion-select-option
-            *ngFor="let opt of categorySelectOptions"
-            [value]="opt.key">
-            {{ opt.label }}
-          </ion-select-option>
-        </ion-select>
-      </ion-item>
+    <div class="cute-card form-card" *ngIf="fromCategoryMatch">
+      <div class="card-header">
+        <div class="header-content">
+          <div class="header-icon" aria-hidden="true">
+            <ion-icon name="layers-outline"></ion-icon>
+          </div>
+          <div class="header-text">
+            <h2>Category</h2>
+            <p>Choose where this memory belongs</p>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <ion-item class="lavender-item">
+          <ion-label>Category</ion-label>
+          <ion-select
+            interface="popover"
+            [(ngModel)]="selectedCategoryKey"
+            (ionChange)="onCategorySelectChange($event.detail.value)">
+            <ion-select-option
+              *ngFor="let opt of categorySelectOptions"
+              [value]="opt.key">
+              {{ opt.label }}
+            </ion-select-option>
+          </ion-select>
+        </ion-item>
+      </div>
     </div>
 
-    <div class="category-select-wrapper" *ngIf="activeTarget === 'builtin' && !fromCategoryMatch">
-      <ion-item class="lavender-item category-fixed">
-        <ion-label>Category</ion-label>
-        <ion-label slot="end" class="category-value">{{ category | titlecase }}</ion-label>
-      </ion-item>
+    <div class="cute-card form-card" *ngIf="activeTarget === 'builtin' && !fromCategoryMatch">
+      <div class="card-header">
+        <div class="header-content">
+          <div class="header-icon" aria-hidden="true">
+            <ion-icon name="layers-outline"></ion-icon>
+          </div>
+          <div class="header-text">
+            <h2>Category</h2>
+            <p>Built-in memory set</p>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <ion-item class="lavender-item category-fixed">
+          <ion-label>Category</ion-label>
+          <ion-label slot="end" class="category-value">{{ category | titlecase }}</ion-label>
+        </ion-item>
+      </div>
     </div>
 
     
@@ -60,70 +93,125 @@
     </div>
 
     
-    <div class="input-card">
+    <div class="cute-card form-card">
       <div class="card-header">
-        <ion-icon name="person-outline"></ion-icon>
-        <span>Name</span>
-      </div>
-      <ion-item class="lavender-item">
-        <ion-input [(ngModel)]="name" placeholder="Enter name..." required></ion-input>
-      </ion-item>
-    </div>
-
-    
-    <div class="photo-card">
-      <div class="card-header">
-        <ion-icon name="camera-outline"></ion-icon>
-        <span>Photo</span>
-      </div>
-      
-      <div class="photo-container-lavender">
-        <div class="photo-frame-lavender" [class.has-image]="image" (click)="image ? null : takePhoto()">
-          <ng-container *ngIf="image; else photoPlaceholderLavender">
-            <img [src]="image" alt="Preview" class="photo-preview-lavender" />
-            <div class="photo-overlay-lavender">
-              <div class="overlay-actions">
-                <ion-button fill="clear" size="small" (click)="takePhoto()" class="overlay-btn">
-                  <ion-icon name="camera-outline"></ion-icon>
-                </ion-button>
-                <ion-button fill="clear" size="small" (click)="selectImage()" class="overlay-btn">
-                  <ion-icon name="image-outline"></ion-icon>
-                </ion-button>
-              </div>
-            </div>
-          </ng-container>
-          <ng-template #photoPlaceholderLavender>
-            <div class="photo-placeholder-lavender">
-              <div class="placeholder-icon">
-                <ion-icon name="camera-outline"></ion-icon>
-              </div>
-              <div class="placeholder-text">
-                <span class="main-text">Tap to add photo</span>
-                <span class="sub-text">Camera or Gallery</span>
-              </div>
-            </div>
-          </ng-template>
+        <div class="header-content">
+          <div class="header-icon" aria-hidden="true">
+            <ion-icon name="person-outline"></ion-icon>
+          </div>
+          <div class="header-text">
+            <h2>Name</h2>
+            <p>What should we call this memory?</p>
+          </div>
         </div>
       </div>
-      
-      <div class="photo-actions-lavender">
-        <ion-button expand="block" fill="outline" (click)="takePhoto()" class="action-btn camera-btn">
-          <ion-icon slot="start" name="camera"></ion-icon>
-          Camera
-        </ion-button>
-        <ion-button expand="block" fill="outline" (click)="selectImage()" class="action-btn gallery-btn">
-          <ion-icon slot="start" name="image"></ion-icon>
-          Gallery
-        </ion-button>
+      <div class="card-body">
+        <ion-item class="lavender-item">
+          <ion-input [(ngModel)]="name" placeholder="Enter name..." required></ion-input>
+        </ion-item>
       </div>
     </div>
 
     
-    <div class="audio-card">
+    <div class="cute-card form-card">
       <div class="card-header">
-        <ion-icon name="mic-outline"></ion-icon>
-        <span>Voice Recording</span>
+        <div class="header-content">
+          <div class="header-icon" aria-hidden="true">
+            <ion-icon name="camera-outline"></ion-icon>
+          </div>
+          <div class="header-text">
+            <h2>Photo</h2>
+            <p>PNG/JPEG only (max 5MB)</p>
+          </div>
+        </div>
       </div>
+      <div class="card-body">
+      
+        <div class="photo-container-lavender">
+          <div class="photo-frame-lavender" [class.has-image]="image" (click)="image ? null : takePhoto()">
+            <ng-container *ngIf="image; else photoPlaceholderLavender">
+              <img [src]="image" alt="Preview" class="photo-preview-lavender" />
+              <div class="photo-overlay-lavender">
+                <div class="overlay-actions">
+                  <ion-button fill="clear" size="small" (click)="takePhoto()" class="overlay-btn">
+                    <ion-icon name="camera-outline"></ion-icon>
+                  </ion-button>
+                  <ion-button fill="clear" size="small" (click)="selectImage()" class="overlay-btn">
+                    <ion-icon name="image-outline"></ion-icon>
+                  </ion-button>
+                </div>
+              </div>
+            </ng-container>
+            <ng-template #photoPlaceholderLavender>
+              <div class="photo-placeholder-lavender">
+                <div class="placeholder-icon">
+                  <ion-icon name="camera-outline"></ion-icon>
+                </div>
+                <div class="placeholder-text">
+                  <span class="main-text">Tap to add photo</span>
+                  <span class="sub-text">Camera or Gallery</span>
+                </div>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+      
+        <div class="photo-actions-lavender">
+          <ion-button expand="block" fill="outline" (click)="takePhoto()" class="action-btn camera-btn">
+            <ion-icon slot="start" name="camera"></ion-icon>
+            Camera
+          </ion-button>
+          <ion-button expand="block" fill="outline" (click)="selectImage()" class="action-btn gallery-btn">
+            <ion-icon slot="start" name="image"></ion-icon>
+            Gallery
+          </ion-button>
+        </div>
+      </div>
+    </div>
+
+    <ion-modal
+      [isOpen]="isImageConfirmOpen"
+      cssClass="image-confirm-modal"
+      [backdropDismiss]="true"
+      (didDismiss)="cancelPendingImage()">
+      <ng-template>
+        <div class="image-confirm-sheet">
+          <ion-card class="image-confirm-card">
+            <div class="image-confirm-preview" *ngIf="pendingImage">
+              <img [src]="pendingImage" alt="Selected image preview" />
+            </div>
+
+            <div class="image-confirm-text">
+              Use this image for your flashcard?
+            </div>
+
+            <div class="image-confirm-actions">
+              <ion-button fill="outline" class="btn-cancel" (click)="cancelPendingImage()">
+                Cancel
+              </ion-button>
+              <ion-button class="btn-confirm" (click)="confirmPendingImage()">
+                Confirm
+              </ion-button>
+            </div>
+          </ion-card>
+        </div>
+      </ng-template>
+    </ion-modal>
+
+    
+    <div class="cute-card form-card">
+      <div class="card-header">
+        <div class="header-content">
+          <div class="header-icon" aria-hidden="true">
+            <ion-icon name="mic-outline"></ion-icon>
+          </div>
+          <div class="header-text">
+            <h2>Voice Recording</h2>
+            <p>Up to 60 seconds</p>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
       
       <div class="audio-controls-lavender">
         <ion-button 
@@ -195,17 +283,22 @@
         </div>
       </div>
     </div>
+    </div>
 
     
-    <div class="save-section">
-      <ion-button 
-        expand="block" 
-        class="save-flashcard-btn"
-        (click)="saveFlashcard()" 
-        [disabled]="isSaving || !name || (!isEditMode && !image) || (activeTarget==='custom' && !selectedCustomCategoryId)">
-        <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
-        {{ isSaving ? 'Saving...' : 'Save Flashcard' }}
-      </ion-button>
+    <div class="cute-card form-card form-card--actions">
+      <div class="card-body">
+        <div class="save-section">
+          <ion-button
+            expand="block"
+            class="save-flashcard-btn"
+            (click)="saveFlashcard()"
+            [disabled]="isSaving">
+            <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+            {{ isSaving ? 'Saving...' : 'Save Flashcard' }}
+          </ion-button>
+        </div>
+      </div>
     </div>
 
     

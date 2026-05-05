@@ -46,18 +46,20 @@
   --app-radius-sm: 14px;
 
   /* Modal / overlay: frosted scrim + blur (see global ion-backdrop / .detail-overlay) */
-  --app-modal-backdrop-fill: rgba(252, 250, 255, 0.72);
+  /* App-wide modal backdrop: darken only (NO blur) */
+  /* Reference brightness: Settings "Change login password" (lighter scrim) */
+  --app-modal-backdrop-fill: rgba(0, 0, 0, 0.30);
   --app-overlay: var(--app-modal-backdrop-fill);
-  --app-overlay-blur: 12px;
+  --app-overlay-blur: 0px;
   /* Sheet width — “New Category” / patient details style (wider than old 320px) */
   --app-modal-sheet-max-width: 400px;
-  --app-modal-backdrop-blur: 20px;
+  --app-modal-backdrop-blur: 0px;
   /* Visible edge on frosted backdrops (all modal sheets) */
   --app-modal-outline: 1.5px solid rgba(var(--app-primary-rgb), 0.38);
   /* Full-opacity backdrop; tint comes from --app-modal-backdrop-fill on ion-backdrop / ::part(backdrop) */
   --app-modal-scrim-opacity: 1;
-  /* Backdrop blur strength for all overlays */
-  --app-modal-backdrop-blur: 26px;
+  /* Backdrop blur strength for all overlays (disabled) */
+  --app-modal-backdrop-blur: 0px;
 
   /* App-wide pill buttons (Cancel / primary CTAs) */
   --app-button-pill-radius: 999px;

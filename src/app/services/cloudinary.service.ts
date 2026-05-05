@@ -9,6 +9,7 @@ export class CloudinaryService {
   private uploadPreset = environment.cloudinary.uploadPreset;
   private apiKey = environment.cloudinary.apiKey;
   private apiSecret = environment.cloudinary.apiSecret;
+  private readonly uploadTimeoutMs = 3 * 60 * 1000; // 3 minutes
 
   constructor() {
   }
@@ -58,33 +59,47 @@ export class CloudinaryService {
         formData.append('context', JSON.stringify(context));
       }
 
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), this.uploadTimeoutMs);
 
-      
       fetch(`https://api.cloudinary.com/v1_1/${this.cloudName}/video/upload`, {
         method: 'POST',
-        body: formData
+        body: formData,
+        signal: controller.signal,
       })
-      .then(response => {
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        return response.json();
-      })
-      .then(result => {
-        resolve({
-          publicId: result.public_id,
-          secureUrl: result.secure_url,
-          url: result.url,
-          duration: result.duration,
-          width: result.width,
-          height: result.height,
-          context: result.context
+        .then(async (response) => {
+          if (!response.ok) {
+            let detail = '';
+            try {
+              const body = await response.json();
+              detail = body?.error?.message ? `: ${body.error.message}` : '';
+            } catch {}
+            throw new Error(`Cloudinary upload failed (HTTP ${response.status})${detail}`);
+          }
+          return response.json();
+        })
+        .then((result) => {
+          resolve({
+            publicId: result.public_id,
+            secureUrl: result.secure_url,
+            url: result.url,
+            duration: result.duration,
+            width: result.width,
+            height: result.height,
+            context: result.context,
+          });
+        })
+        .catch((error) => {
+          if (error?.name === 'AbortError') {
+            reject(new Error('Cloudinary upload timed out. Please check your internet and try again (or use a smaller video).'));
+            return;
+          }
+          console.error('Cloudinary upload failed:', error);
+          reject(error);
+        })
+        .finally(() => {
+          clearTimeout(timeout);
         });
-      })
-      .catch(error => {
-        console.error('Cloudinary upload failed:', error);
-        reject(error);
-      });
     });
   }
 

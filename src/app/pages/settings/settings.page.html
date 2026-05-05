@@ -237,7 +237,7 @@
                 expand="block"
                 type="submit"
                 class="cute-button trusted-family-send__submit"
-                [disabled]="trustedFamilyLoading || !trustedFamilyContact?.trim()">
+                [disabled]="trustedFamilyLoading || !trustedFamilyContact.trim()">
                 <ion-spinner *ngIf="trustedFamilyLoading" name="crescent"></ion-spinner>
                 <ion-icon *ngIf="!trustedFamilyLoading" name="send-outline" slot="start"></ion-icon>
                 <span *ngIf="!trustedFamilyLoading">Send access invite</span>

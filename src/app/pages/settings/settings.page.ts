@@ -496,6 +496,15 @@ export class SettingsPage implements OnInit, ViewWillEnter {
     });
     if (!ok) return;
 
+    const ok2 = await this.confirmService.confirm({
+      title: 'Are you sure?',
+      message: 'This will sign you out of the app.',
+      confirmText: 'Log out',
+      cancelText: 'Back',
+      tone: 'danger'
+    });
+    if (!ok2) return;
+
     try {
       await this.firebaseService.logout();
     } catch (e) {
@@ -523,12 +532,53 @@ export class SettingsPage implements OnInit, ViewWillEnter {
     });
     if (!ok) return;
 
-    localStorage.removeItem('peopleCards');
-    localStorage.removeItem('placesCards');
-    localStorage.removeItem('objectsCards');
-    localStorage.removeItem('gameSessions');
-    localStorage.removeItem('patientDetails');
+    const ok2 = await this.confirmService.confirm({
+      title: 'Are you sure?',
+      message: 'This will clear cached cards, sessions, and patient details on this device.',
+      confirmText: 'Clear',
+      cancelText: 'Back',
+      tone: 'danger'
+    });
+    if (!ok2) return;
+
+    this.clearAllLocalDataKeys();
     await this.confirmService.notify('All local data was cleared.', 'Done');
+  }
+
+  private clearAllLocalDataKeys() {
+    const keysToRemove: string[] = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k) continue;
+
+        // Built-in category caches (old + new scoped)
+        if (k === 'peopleCards' || k === 'placesCards' || k === 'objectsCards') keysToRemove.push(k);
+        if (k.startsWith('peopleCards_') || k.startsWith('placesCards_') || k.startsWith('objectsCards_')) keysToRemove.push(k);
+
+        // Sessions/stats caches
+        if (k === 'gameSessions' || k.startsWith('gameSessions_') || k.startsWith('gameSessions:')) keysToRemove.push(k);
+
+        // Patient caches / selection
+        if (k === 'patientDetails' || k === 'selectedPatientId') keysToRemove.push(k);
+        if (k.startsWith('photoMemoriesCache_') || k.startsWith('videoMemoriesCache_')) keysToRemove.push(k);
+
+        // Custom categories/cards caches
+        if (k === 'alala_custom_categories_v1' || k.startsWith('alala_custom_categories_v1_')) keysToRemove.push(k);
+        if (k.startsWith('alala_cards_') || k.startsWith('Cards_')) keysToRemove.push(k);
+
+        // Anything else that is explicitly app-owned
+        if (k.startsWith('patient_') || k.startsWith('alala_')) keysToRemove.push(k);
+      }
+    } catch {
+      // ignore
+    }
+
+    try {
+      Array.from(new Set(keysToRemove)).forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // ignore
+    }
   }
 
   private async toast(message: string, _color?: 'success' | 'warning' | 'danger' | 'primary' | 'medium') {
@@ -899,13 +949,25 @@ export class SettingsPage implements OnInit, ViewWillEnter {
     });
     if (!ok) return;
 
+    const ok2 = await this.confirmService.confirm({
+      title: 'Are you sure?',
+      message: 'This will permanently delete the patient record. This can’t be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Back',
+      tone: 'danger'
+    });
+    if (!ok2) return;
+
     try {
       await this.firebaseService.deletePatient(selectedPatientId);
       await this.confirmService.notify('Patient was deleted.', 'Deleted');
       this.router.navigate(['/patients-dashboard']);
     } catch (error) {
       console.error('Error deleting patient:', error);
-      await this.confirmService.notify('Could not delete this patient. Please try again.', 'Couldn’t delete');
+      const msg =
+        (error as any)?.message ||
+        'Could not delete this patient. Please try again.';
+      await this.confirmService.notify(msg, 'Couldn’t delete');
     }
   }
 

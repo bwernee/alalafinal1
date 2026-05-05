@@ -107,10 +107,12 @@ ion-content :where(.cute-card, .app-card, .action-text, .header-text, .welcome-t
 /* Global overlays/modals (Name That Memory / Settings style) */
 .picker-overlay,
 .detail-overlay,
-.edit-overlay {
+.edit-overlay,
+.modal-overlay,
+.result-overlay {
   background: var(--app-modal-backdrop-fill, var(--app-overlay)) !important;
-  backdrop-filter: blur(var(--app-modal-backdrop-blur, var(--app-overlay-blur))) saturate(1.05) !important;
-  -webkit-backdrop-filter: blur(var(--app-modal-backdrop-blur, var(--app-overlay-blur))) saturate(1.05) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .picker-overlay .picker-modal,
@@ -1337,18 +1339,18 @@ ion-card, .glass-card, .game-card {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
 }
 
-/* Frosted scrim — blur content behind alerts/modals (ion-backdrop + fallbacks) */
+/* App scrim — darken only (no blur) */
 ion-backdrop {
-  background: var(--app-modal-backdrop-fill, rgba(252, 250, 255, 0.72)) !important;
-  backdrop-filter: blur(var(--app-modal-backdrop-blur, 20px)) saturate(1.05) !important;
-  -webkit-backdrop-filter: blur(var(--app-modal-backdrop-blur, 20px)) saturate(1.05) !important;
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.48)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* Some Ionic overlay stacks use a plain div scrim */
 .ion-overlay-wrapper ion-backdrop,
 .ion-page > ion-backdrop {
-  backdrop-filter: blur(var(--app-modal-backdrop-blur, 20px)) saturate(1.05) !important;
-  -webkit-backdrop-filter: blur(var(--app-modal-backdrop-blur, 20px)) saturate(1.05) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 // Global alerts — match signup-role-sheet card (no borders, centered type)
@@ -1500,6 +1502,14 @@ ion-alert {
   }
 }
 
+/* Force Ion Alert backdrop darkness (Change login password, etc.) */
+ion-alert::part(backdrop) {
+  background: #000 !important;
+  opacity: 0.48 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 /* App-wide confirm modal — signup-sized sheet; tap backdrop = dismiss (cancel) */
 ion-modal {
   --backdrop-opacity: var(--app-modal-scrim-opacity, 1);
@@ -1509,9 +1519,9 @@ ion-modal {
 }
 
 ion-modal::part(backdrop) {
-  backdrop-filter: blur(var(--app-modal-backdrop-blur, 20px)) saturate(1.05) !important;
-  -webkit-backdrop-filter: blur(var(--app-modal-backdrop-blur, 20px)) saturate(1.05) !important;
-  background: var(--app-modal-backdrop-fill, rgba(252, 250, 255, 0.72)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.48)) !important;
 }
 
 ion-modal::part(content) {
@@ -1533,12 +1543,15 @@ ion-modal.app-confirm-modal {
 }
 
 ion-modal.app-confirm-modal::part(content) {
-  border-radius: var(--app-modal-radius, 24px);
-  outline: none;
-  box-shadow: none;
-  overflow: hidden;
+  /* Border should hug the actual white card (inside component), not the modal container */
+  border: none !important;
+  border-radius: var(--app-modal-radius, 24px) !important;
+  outline: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
   height: fit-content;
   max-height: min(92vh, 640px);
+  background: transparent !important;
 }
 
 ion-popover {
@@ -1547,9 +1560,9 @@ ion-popover {
 }
 
 ion-popover::part(backdrop) {
-  backdrop-filter: blur(var(--app-modal-backdrop-blur, 20px)) saturate(1.05) !important;
-  -webkit-backdrop-filter: blur(var(--app-modal-backdrop-blur, 20px)) saturate(1.05) !important;
-  background: var(--app-modal-backdrop-fill, rgba(252, 250, 255, 0.72)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.48)) !important;
 }
 
 ion-popover::part(content) {
@@ -1562,7 +1575,8 @@ ion-action-sheet {
   .action-sheet-wrapper {
     background: radial-gradient(circle at top, rgba(255,255,255,0.15), transparent 55%),
                 rgba(15, 23, 42, 0.9) !important;
-    backdrop-filter: blur(20px);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
   
   .action-sheet-group {

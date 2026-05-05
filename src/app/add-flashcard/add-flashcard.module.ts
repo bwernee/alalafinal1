@@ -7,12 +7,14 @@ import { IonicModule } from '@ionic/angular';
 import { AddFlashcardPageRoutingModule } from './add-flashcard-routing.module';
 
 import { AddFlashcardPage } from './add-flashcard.page';
+import { SharedModule } from '../shared/shared.module';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
+    SharedModule,
     AddFlashcardPageRoutingModule
   ],
   declarations: [AddFlashcardPage]

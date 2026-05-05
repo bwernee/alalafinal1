@@ -6,6 +6,7 @@ import {
   createUserWithEmailAndPassword,
   signOut,
   User,
+  onAuthStateChanged,
   PhoneAuthProvider,
   linkWithCredential,
   RecaptchaVerifier,
@@ -1045,6 +1046,30 @@ export class FirebaseService {
     return this.auth.currentUser;
   }
 
+  /**
+   * Wait until Firebase Auth has finished initializing and emitted an auth state.
+   * This avoids flaky "User not authenticated" checks during app startup/refresh.
+   */
+  waitForAuthInit(timeoutMs = 15000): Promise<User | null> {
+    return runInInjectionContext(this.injector, () => new Promise((resolve) => {
+      let done = false;
+      const t = setTimeout(() => {
+        if (done) return;
+        done = true;
+        try { unsub(); } catch {}
+        resolve(this.auth.currentUser ?? null);
+      }, Math.max(1000, timeoutMs));
+
+      const unsub = onAuthStateChanged(this.auth, (user) => {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        try { unsub(); } catch {}
+        resolve(user ?? null);
+      });
+    }));
+  }
+
   
   async sendPasswordReset(email: string): Promise<void> {
     const auth = this.auth;
@@ -1065,6 +1090,9 @@ export class FirebaseService {
 
   
   async updateUserProfile(profileData: {
+    /** Convenience fields stored on the caregiver doc root. */
+    name?: string;
+    photo?: string;
     role?: 'patient' | 'caregiver' | 'standard' | 'family_member';
     patientInfo?: {
       name: string;
@@ -2178,9 +2206,11 @@ export class FirebaseService {
     if (!cgId || !pid) return false;
 
     try {
-      const videoDocRef = doc(this.firestore, 'caregiver', cgId, 'patients', pid, 'videos', videoId);
-      const docSnap = await getDoc(videoDocRef);
-      return docSnap.exists();
+      return await runInInjectionContext(this.injector, async () => {
+        const videoDocRef = doc(this.firestore, 'caregiver', cgId, 'patients', pid, 'videos', videoId);
+        const docSnap = await getDoc(videoDocRef);
+        return docSnap.exists();
+      });
     } catch (error) {
       console.error(' Error verifying video saved:', error);
       return false;
@@ -3737,19 +3767,25 @@ export class FirebaseService {
     if (!uid) {
       return () => {};
     }
-    const qy = query(
-      collection(this.firestore, 'patientFamilyAccessRequests'),
-      where('caregiverId', '==', uid),
-      where('status', '==', 'pending'),
-      orderBy('createdAt', 'desc')
-    );
-    return onSnapshot(
-      qy,
-      (snap) => {
-        onChange(snap.docs.map((d) => this.mapPatientFamilyAccessRequestDoc(d)));
-      },
-      (err) => console.warn('subscribePendingPatientFamilyAccessRequests:', err)
-    );
+    return runInInjectionContext(this.injector, () => {
+      // Avoid requiring a composite index: (caregiverId,status,createdAt).
+      // We'll sort on the client instead.
+      const qy = query(
+        collection(this.firestore, 'patientFamilyAccessRequests'),
+        where('caregiverId', '==', uid),
+        where('status', '==', 'pending'),
+        limit(50)
+      );
+      return onSnapshot(
+        qy,
+        (snap) => {
+          const rows = snap.docs.map((d) => this.mapPatientFamilyAccessRequestDoc(d));
+          rows.sort((a, b) => (String(b.createdAt || '').localeCompare(String(a.createdAt || ''))));
+          onChange(rows);
+        },
+        (err) => console.warn('subscribePendingPatientFamilyAccessRequests:', err)
+      );
+    });
   }
 
   /**

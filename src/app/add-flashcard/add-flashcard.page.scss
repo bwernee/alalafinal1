@@ -1,80 +1,137 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
 
 .lavender-content {
   --ion-background-color: var(--app-bg-1);
   --ion-text-color: var(--app-text);
-  font-family: 'Inter', sans-serif;
-  height: 100vh;
-  overflow: auto;
+  font-family: 'Poppins', sans-serif;
   background: var(--app-bg-gradient);
+  --overflow: scroll !important;
+  height: 100% !important;
 }
 
-.lavender-header {
-  --background: linear-gradient(135deg, var(--app-primary) 0%, var(--app-primary) 50%, var(--app-primary) 100%);
-  --color: white;
-  --border-width: 0;
-  box-shadow: 0 4px 20px rgba(var(--app-primary-rgb), 0.3);
-  
-  .lavender-title {
-    font-weight: 600;
-    font-size: 20px;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
-  }
-  
-  ion-button {
-    --color: white;
-    --background: rgba(255,255,255,0.1);
-    --border-radius: 999px;
-    --border-width: 0;
-    margin: 0 4px;
-    transition: all 0.3s ease;
-    
-    &:hover {
-      --background: rgba(255,255,255,0.2);
-      transform: scale(1.05);
-    }
-  }
-  
-  .save-btn {
-    --background: rgba(255,255,255,0.2);
-    --border-radius: 999px;
-    --border-width: 0;
-    min-width: 40px;
-    width: auto;
-    height: 40px;
-    
-    &:not([disabled]):hover {
-      --background: rgba(255,255,255,0.3);
-      transform: scale(1.1);
-    }
-    
-    &[disabled] {
-      --color: rgba(255,255,255,0.5);
-      --background: rgba(255,255,255,0.1);
-    }
-  }
+ion-content.lavender-content::part(scroll) {
+  overflow: auto !important;
+  overflow-y: scroll !important;
+  -webkit-overflow-scrolling: touch !important;
 }
 
-.lavender-form {
+.lavender-container.add-flashcard-wrap {
+  padding: 12px;
+  padding-bottom: 140px !important;
+  background: transparent;
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 56px);
-  padding: 16px;
-  gap: 10px;
-  padding-bottom: 24px;
+  gap: 12px;
+  height: auto !important;
+  min-height: auto !important;
+
+  max-width: 520px;
+  margin-inline: auto;
+  width: 100%;
 }
 
-.category-select-wrapper {
+app-global-header {
   margin-bottom: 4px;
-  
-  .category-fixed {
-    .category-value {
-      color: var(--app-primary);
-      font-weight: 600;
-      font-size: 16px;
+}
+
+.back-btn,
+.save-btn {
+  --color: var(--app-primary);
+  --background: rgba(255, 255, 255, 0.96);
+  --border-radius: 12px;
+  --border-width: 1.5px;
+  --border-style: solid;
+  --border-color: rgba(var(--app-primary-rgb), 0.28);
+  --box-shadow: none;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  margin: 0;
+
+  ion-icon {
+    font-size: 22px;
+    color: var(--app-primary);
+  }
+}
+
+.save-btn[disabled] {
+  opacity: 0.6;
+}
+
+.cute-card {
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: none;
+  overflow: hidden;
+  border: 1.5px solid rgba(var(--app-primary-rgb), 0.22);
+  position: relative;
+}
+
+.form-card .card-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-card--actions .card-body {
+  padding-top: 14px;
+}
+
+.card-header {
+  padding: 16px 16px 12px 16px;
+  border-bottom: 1px solid rgba(var(--app-primary-rgb), 0.1);
+
+  .header-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    .header-icon {
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 1.5px solid rgba(var(--app-primary-rgb), 0.32);
+      box-sizing: border-box;
+      box-shadow: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      ion-icon {
+        color: var(--app-primary);
+        font-size: 16px;
+      }
+    }
+
+    .header-text {
+      flex: 1;
+
+      h2 {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--app-text);
+        margin: 0 0 2px 0;
+        letter-spacing: 0.2px;
+      }
+
+      p {
+        font-size: 0.8rem;
+        color: var(--app-primary);
+        margin: 0;
+        font-weight: 500;
+      }
     }
   }
+}
+
+.category-fixed .category-value {
+  color: var(--app-primary);
+  font-weight: 600;
+  font-size: 16px;
 }
 
 
@@ -184,41 +241,6 @@
         color: var(--app-text);
       }
     }
-  }
-}
-
-
-.input-card, .photo-card, .audio-card {
-  background: white;
-  border-radius: 16px;
-  padding: 16px;
-  box-shadow: 0 2px 12px rgba(var(--app-primary-rgb), 0.1);
-  border: 1px solid rgba(var(--app-primary-rgb), 0.1);
-  transition: all 0.3s ease;
-  
-  &:hover {
-    box-shadow: 0 4px 16px rgba(var(--app-primary-rgb), 0.15);
-    transform: translateY(-1px);
-  }
-}
-
-.card-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #f3f4f6;
-  
-  ion-icon {
-    color: var(--app-primary);
-    font-size: 18px;
-  }
-  
-  span {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--app-text);
   }
 }
 
@@ -387,28 +409,110 @@
   
   .action-btn {
     --border-radius: 999px;
-    --border-width: 0;
-    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
-    --color: var(--app-text);
-    font-weight: 500;
+    --border-width: 1.5px;
+    --border-style: solid;
+    --border-color: rgba(var(--app-primary-rgb), 0.38);
+    --background: #ffffff;
+    --color: var(--app-primary);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     height: 44px;
     margin: 0;
-    transition: all 0.3s ease;
-    
-    &:hover {
-      box-shadow: 0 2px 14px rgba(var(--app-primary-rgb), 0.22);
-      --background: var(--app-bg-1);
-    }
   }
   
   .camera-btn {
-    --border-color: var(--app-primary);
-    --color: var(--app-primary);
+    --border-color: rgba(var(--app-primary-rgb), 0.38);
   }
   
   .gallery-btn {
-    --border-color: var(--app-primary);
+    --border-color: rgba(var(--app-primary-rgb), 0.38);
+  }
+}
+
+// Compact preview-confirm modal (mobile-first, not fullscreen)
+:host ::ng-deep ion-modal.image-confirm-modal {
+  --width: min(92vw, 360px);
+  --height: auto;
+  --max-height: 70vh;
+  --border-radius: 18px;
+  --box-shadow: 0 12px 40px rgba(15, 23, 42, 0.25);
+}
+
+:host ::ng-deep ion-modal.image-confirm-modal::part(backdrop) {
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+// Ensure this stays a centered popup (not sheet/fullscreen)
+:host ::ng-deep ion-modal.image-confirm-modal::part(content) {
+  overflow: hidden;
+}
+
+.image-confirm-sheet {
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100%;
+}
+
+.image-confirm-card {
+  width: 100%;
+  margin: 0;
+  border-radius: 18px;
+  border: 1px solid rgba(var(--app-primary-rgb), 0.12);
+  box-shadow: 0 8px 30px rgba(var(--app-primary-rgb), 0.18);
+  overflow: hidden;
+}
+
+.image-confirm-preview {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 12px 6px;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+
+  img {
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 12px;
+    background: #fff;
+  }
+}
+
+.image-confirm-text {
+  padding: 10px 14px 4px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--app-text);
+  font-size: 14px;
+}
+
+.image-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px 14px 14px;
+
+  ion-button {
+    height: 42px;
+    --border-radius: 999px;
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .btn-cancel {
+    --border-color: rgba(var(--app-primary-rgb), 0.35);
     --color: var(--app-primary);
+    --background: transparent;
+  }
+
+  .btn-confirm {
+    --background: linear-gradient(135deg, var(--app-primary) 0%, var(--app-primary) 100%);
+    --color: #fff;
   }
 }
 
@@ -421,24 +525,21 @@
   
   ion-button {
     --border-radius: 999px;
-    --border-width: 0;
-    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
-    --color: var(--app-text);
-    font-weight: 500;
+    --border-width: 1.5px;
+    --border-style: solid;
+    --border-color: rgba(var(--app-primary-rgb), 0.38);
+    --background: #ffffff;
+    --color: var(--app-primary);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     height: 44px;
     font-size: 14px;
     margin: 0;
-    transition: all 0.3s ease;
-    
-    &:hover {
-      box-shadow: 0 2px 14px rgba(var(--app-primary-rgb), 0.22);
-      --background: var(--app-bg-1);
-    }
     
     &.recording {
       --background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
       --color: #dc2626;
-      box-shadow: 0 2px 12px rgba(220, 38, 38, 0.2);
       animation: pulse 2s infinite;
     }
   }
@@ -455,27 +556,24 @@
 }
 
 .save-section {
-  margin-top: 8px;
+  margin-top: 0;
   
   .save-flashcard-btn {
-    --background: linear-gradient(135deg, var(--app-primary) 0%, var(--app-primary) 100%);
-    --color: white;
+    --background: var(--app-gradient-button);
+    --background-activated: var(--app-gradient-button-hover);
+    --color: #ffffff;
     --border-radius: 999px;
     --border-width: 0;
     height: 50px;
-    font-weight: 600;
-    font-size: 16px;
-    box-shadow: 0 4px 16px rgba(var(--app-primary-rgb), 0.3);
+    font-weight: 800;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    box-shadow: none;
     margin: 0;
     
-    &:hover:not([disabled]) {
-      box-shadow: 0 6px 20px rgba(var(--app-primary-rgb), 0.4);
-    }
-    
     &[disabled] {
-      --background: #e5e7eb;
-      --color: #9ca3af;
-      box-shadow: none;
+      opacity: 0.7;
     }
   }
 }
@@ -624,31 +722,8 @@
 
 
 @media (max-height: 700px) {
-  .lavender-form {
-    padding: 12px;
-    gap: 10px;
-    padding-bottom: 60px;
-  }
-  
   .photo-frame-lavender {
     min-height: 70px;
-  }
-  
-  .input-card, .photo-card, .audio-card {
-    padding: 12px;
-  }
-  
-  .card-header {
-    margin-bottom: 8px;
-    padding-bottom: 6px;
-    
-    ion-icon {
-      font-size: 16px;
-    }
-    
-    span {
-      font-size: 15px;
-    }
   }
   
   .photo-actions-lavender .action-btn,
@@ -662,12 +737,6 @@
 }
 
 @media (max-height: 600px) {
-  .lavender-form {
-    padding: 10px;
-    gap: 8px;
-    padding-bottom: 20px;
-  }
-  
   .photo-frame-lavender {
     min-height: 60px;
   }
@@ -718,12 +787,6 @@
 }
 
 @media (max-height: 500px) {
-  .lavender-form {
-    padding: 8px;
-    gap: 6px;
-    padding-bottom: 16px;
-  }
-  
   .photo-frame-lavender {
     min-height: 50px;
   }

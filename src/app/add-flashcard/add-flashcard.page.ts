@@ -1,8 +1,9 @@
-import { Component, ViewChild, ElementRef, ChangeDetectorRef, OnInit } from '@angular/core';
-import { Platform, ModalController, NavController, AlertController } from '@ionic/angular';
+import { Component, ViewChild, ElementRef, ChangeDetectorRef, OnInit, OnDestroy } from '@angular/core';
+import { Platform, ModalController, NavController, AlertController, ToastController, LoadingController } from '@ionic/angular';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MediaService } from '../services/media.service';
 import { FirebaseService } from '../services/firebase.service';
+import { ConfirmModalComponent } from '../shared/confirm-modal/confirm-modal.component';
 
 
 import { Capacitor } from '@capacitor/core';
@@ -23,7 +24,7 @@ type BuiltinCat = 'people' | 'objects' | 'places';
 interface BuiltinCard {
   id: string; 
   label: string;
-  image: string | null;
+  image: string | null; 
   audio: string | null;
   duration: number;
 }
@@ -31,6 +32,10 @@ interface BuiltinCard {
 const CATEGORIES_KEY = 'alala_custom_categories_v1';
 const CARDS_PREFIX   = 'alala_cards_';
 const MAX_RECORDING_TIME = 60; 
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
+// Firestore/RTDB document field practical limit (observed in error): 1048487 bytes.
+// Keep a small buffer to avoid edge cases.
+const MAX_FIREBASE_SRC_BYTES = 1_030_000;
 
 
 const FS_BASE64: any = ((): any => {
@@ -53,6 +58,9 @@ export class AddFlashcardPage implements OnInit {
   name = '';
   image: string | null = null;
   audio: string | null = null;
+
+  pendingImage: string | null = null;
+  isImageConfirmOpen = false;
 
   
   category: BuiltinCat = 'people';
@@ -78,12 +86,15 @@ export class AddFlashcardPage implements OnInit {
   recordingLimitReached = false;
   private recordingInterval: any;
   private recordingStartTime = 0;
+  private isStopRecordingPromptOpen = false;
+  private stopRecordingAlert?: HTMLIonAlertElement;
 
   isPlaying = false;
   currentTime = 0;
   audioDuration: number = 0;
 
   isSaving = false;
+  private activeLoading?: HTMLIonLoadingElement;
 
   @ViewChild('audioPlayer', { static: false }) audioPlayer!: ElementRef<HTMLAudioElement>;
 
@@ -96,7 +107,9 @@ export class AddFlashcardPage implements OnInit {
     private router: Router,
     private route: ActivatedRoute,
     private firebaseService: FirebaseService,
-    private alertCtrl: AlertController
+    private alertCtrl: AlertController,
+    private toastCtrl: ToastController,
+    private loadingCtrl: LoadingController
   ) {}
 
   ngOnInit() {
@@ -155,6 +168,17 @@ export class AddFlashcardPage implements OnInit {
     }
 
     this.setupCategorySelectOptions();
+  }
+
+  ngOnDestroy() {
+    try { clearInterval(this.recordingInterval); } catch {}
+  }
+
+  ionViewWillLeave() {
+    // If the user leaves while recording (or dismisses the prompt), auto-stop and save up to current time.
+    if (this.isRecording) {
+      this.autoStopAndSaveRecording().catch(() => {});
+    }
   }
 
   private setupCategorySelectOptions() {
@@ -229,6 +253,63 @@ export class AddFlashcardPage implements OnInit {
   }
   public closeModal(result?: any): Promise<void> {
     return this.safeDismiss(result);
+  }
+
+  private hasUnsavedChanges(): boolean {
+    const nameChanged = (this.name || '').trim().length > 0;
+    const hasImage = !!this.image || !!this.pendingImage;
+    const hasAudio = !!this.audio || this.isRecording;
+    const categoryChosen = this.activeTarget === 'custom'
+      ? !!this.selectedCustomCategoryId
+      : !!this.category;
+    return nameChanged || hasImage || hasAudio || categoryChosen;
+  }
+
+  async onBack() {
+    if (!this.isRecording) {
+      if (!this.hasUnsavedChanges()) {
+        await this.closeModal();
+        return;
+      }
+
+      const confirm = await this.alertCtrl.create({
+        header: 'Go back?',
+        message: 'Your changes will be lost.',
+        buttons: [
+          { text: 'Cancel', role: 'cancel' },
+          { text: 'Back', role: 'confirm', handler: async () => this.closeModal() }
+        ]
+      });
+      await confirm.present();
+      return;
+    }
+
+    // Back navigation is an interruption: prompt, and only leave if user stops & saves (or dismisses prompt).
+    const alert = await this.alertCtrl.create({
+      header: 'Stop recording?',
+      message: 'Do you want to stop recording?',
+      backdropDismiss: true,
+      buttons: [
+        {
+          text: 'Continue Recording',
+          role: 'cancel',
+        },
+        {
+          text: 'Stop & Save',
+          role: 'confirm',
+          handler: async () => {
+            await this.autoStopAndSaveRecording();
+            await this.closeModal();
+          }
+        }
+      ]
+    });
+    await alert.present();
+    const res = await alert.onDidDismiss();
+    if (res.role === 'backdrop') {
+      await this.autoStopAndSaveRecording();
+      await this.closeModal();
+    }
   }
 
   
@@ -315,9 +396,11 @@ export class AddFlashcardPage implements OnInit {
 
   
   async takePhoto() {
+    if (await this.maybePromptToStopRecording('take a photo')) return;
     try { 
-      this.image = await this.mediaService.takePhoto(); 
-      console.log(' Photo taken successfully');
+      const dataUrl = await this.mediaService.takePhoto(); 
+      await this.handleNewImageCandidate(dataUrl);
+      console.log(' Photo taken successfully (pending confirm)');
     }
     catch (e) { 
       console.error(' Photo capture failed:', e); 
@@ -325,9 +408,11 @@ export class AddFlashcardPage implements OnInit {
     }
   }
   async selectImage() {
+    if (await this.maybePromptToStopRecording('select an image')) return;
     try { 
-      this.image = await this.mediaService.chooseFromGallery(); 
-      console.log(' Image selected successfully');
+      const dataUrl = await this.mediaService.chooseFromGallery(); 
+      await this.handleNewImageCandidate(dataUrl);
+      console.log(' Image selected successfully (pending confirm)');
     }
     catch (e) { 
       console.error(' Image selection failed:', e); 
@@ -335,8 +420,70 @@ export class AddFlashcardPage implements OnInit {
     }
   }
 
+  private async handleNewImageCandidate(dataUrl: string) {
+    const validation = this.validateSelectedImageDataUrl(dataUrl);
+    if (!validation.ok) {
+      await this.showAlert('Invalid Image', validation.message);
+      this.pendingImage = null;
+      this.isImageConfirmOpen = false;
+      return;
+    }
+
+    // Update the preview if the user selects another image.
+    this.pendingImage = dataUrl;
+    this.isImageConfirmOpen = true;
+    this.cdr.detectChanges();
+  }
+
+  private validateSelectedImageDataUrl(dataUrl: string): { ok: true } | { ok: false; message: string } {
+    if (!dataUrl || typeof dataUrl !== 'string') {
+      return { ok: false, message: 'Please select an image again.' };
+    }
+
+    // Catch videos explicitly (defense-in-depth).
+    if (dataUrl.startsWith('data:video/')) {
+      return { ok: false, message: 'Please upload an image only. Videos are not supported here.' };
+    }
+
+    const m = /^data:([^;]+);base64,/.exec(dataUrl);
+    const mime = (m?.[1] || '').toLowerCase();
+    const allowed = mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/jpg';
+    if (!allowed) {
+      return { ok: false, message: 'Only PNG and JPEG images are allowed.' };
+    }
+
+    const bytes = this.estimateBase64DataUrlBytes(dataUrl);
+    if (bytes > MAX_IMAGE_BYTES) {
+      return { ok: false, message: 'Image is too large. Please choose an image under 5MB.' };
+    }
+
+    return { ok: true };
+  }
+
+  private estimateBase64DataUrlBytes(dataUrl: string): number {
+    const comma = dataUrl.indexOf(',');
+    if (comma < 0) return Number.MAX_SAFE_INTEGER;
+    const b64 = dataUrl.slice(comma + 1).trim();
+    // Base64 size estimate: 3/4 of length minus padding.
+    const padding = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+    return Math.floor((b64.length * 3) / 4) - padding;
+  }
+
+  cancelPendingImage() {
+    this.pendingImage = null;
+    this.isImageConfirmOpen = false;
+  }
+
+  confirmPendingImage() {
+    if (!this.pendingImage) return;
+    this.image = this.pendingImage;
+    this.pendingImage = null;
+    this.isImageConfirmOpen = false;
+  }
+
   
   async selectAudio() {
+    if (await this.maybePromptToStopRecording('upload audio')) return;
     try {
       console.log('Starting audio file selection...');
       const asset = await this.mediaService.pickAudioFile();
@@ -389,10 +536,15 @@ export class AddFlashcardPage implements OnInit {
         this.isRecording = false;
         this.recordingLimitReached = false;
         this.recordingTime = '00:00';
-        this.audio = url;
+        this.audio = await this.normalizeRecordingToWavIfPossible(url);
 
         const measured = (stopAt - this.recordingStartTime) / 1000;
         await this.updateAccurateDuration(this.audio, measured);
+        if (!this.isValidNonEmptyRecording(this.audio, this.audioDuration)) {
+          await this.showAlert('Recording Empty', 'No audio was captured. Please try recording again.');
+          this.audio = null;
+          this.audioDuration = 0;
+        }
         console.log(' Recording stopped successfully, duration:', measured);
       } catch (e) {
         console.error(' Error stopping recording:', e);
@@ -403,6 +555,30 @@ export class AddFlashcardPage implements OnInit {
       return;
     }
     
+    // If user already has an audio saved and tries to start again, ask confirmation.
+    if (this.audio) {
+      const overwrite = await this.alertCtrl.create({
+        header: 'Record again?',
+        message: 'This will replace your current recording. Do you want to record again?',
+        buttons: [
+          { text: 'Cancel', role: 'cancel' },
+          {
+            text: 'Record Again',
+            role: 'confirm',
+            handler: () => {
+              this.audio = null;
+              this.isPlaying = false;
+              this.currentTime = 0;
+              this.audioDuration = 0;
+            }
+          }
+        ]
+      });
+      await overwrite.present();
+      const res = await overwrite.onDidDismiss();
+      if (res.role !== 'confirm') return;
+    }
+
     try {
       console.log(' Starting recording...');
       
@@ -463,15 +639,176 @@ export class AddFlashcardPage implements OnInit {
   }
 
   startNewRecording() {
-    this.audio = null;
-    this.isPlaying = false;
-    this.currentTime = 0;
-    this.audioDuration = 0;
+    // Use the same confirmation logic as recordAudio()
     this.recordAudio();
+  }
+
+  private isValidNonEmptyRecording(dataUrl: string | null, durationSeconds: number): boolean {
+    if (!dataUrl) return false;
+    if (!isFinite(durationSeconds) || durationSeconds <= 0.25) return false;
+    const bytes = dataUrl.startsWith('data:') ? this.estimateBase64DataUrlBytes(dataUrl) : 1;
+    return bytes > 2048; // heuristic: reject near-empty blobs
+  }
+
+  private async normalizeRecordingToWavIfPossible(dataUrl: string): Promise<string> {
+    // System choice: try to normalize to WAV for consistent playback/storage.
+    if (!dataUrl.startsWith('data:')) return dataUrl;
+    if (dataUrl.startsWith('data:audio/wav')) return dataUrl;
+    try {
+      const dur = await this.tryDecodeDuration(dataUrl);
+      // If decoding fails, keep original format.
+      if (!dur || !isFinite(dur) || dur <= 0) return dataUrl;
+      const res = await fetch(dataUrl);
+      const buf = await res.arrayBuffer();
+      const AC: any = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (!AC) return dataUrl;
+      const ctx = new AC();
+      const audioBuffer: AudioBuffer = await new Promise((resolve, reject) => {
+        const ret = (ctx as any).decodeAudioData(
+          buf,
+          (b: AudioBuffer) => resolve(b),
+          (e: any) => reject(e)
+        );
+        if (ret && typeof (ret as Promise<AudioBuffer>).then === 'function') {
+          (ret as Promise<AudioBuffer>).then(resolve).catch(reject);
+        }
+      });
+      try { ctx.close(); } catch {}
+      return this.audioBufferToWavDataUrl(audioBuffer);
+    } catch {
+      return dataUrl;
+    }
+  }
+
+  private audioBufferToWavDataUrl(buffer: AudioBuffer): string {
+    const numChannels = buffer.numberOfChannels || 1;
+    const sampleRate = buffer.sampleRate || 44100;
+    const format = 1; // PCM
+    const bitsPerSample = 16;
+    const samples = buffer.length;
+    const blockAlign = numChannels * (bitsPerSample / 8);
+    const byteRate = sampleRate * blockAlign;
+    const dataSize = samples * blockAlign;
+    const headerSize = 44;
+    const out = new ArrayBuffer(headerSize + dataSize);
+    const view = new DataView(out);
+
+    const writeStr = (offset: number, s: string) => {
+      for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+    };
+
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + dataSize, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, format, true);
+    view.setUint16(22, numChannels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, byteRate, true);
+    view.setUint16(32, blockAlign, true);
+    view.setUint16(34, bitsPerSample, true);
+    writeStr(36, 'data');
+    view.setUint32(40, dataSize, true);
+
+    // Interleave channels
+    let offset = 44;
+    for (let i = 0; i < samples; i++) {
+      for (let ch = 0; ch < numChannels; ch++) {
+        const sample = buffer.getChannelData(ch)[i] ?? 0;
+        const s = Math.max(-1, Math.min(1, sample));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        offset += 2;
+      }
+    }
+
+    const bytes = new Uint8Array(out);
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    const b64 = btoa(bin);
+    return `data:audio/wav;base64,${b64}`;
+  }
+
+  private async maybePromptToStopRecording(actionLabel: string): Promise<boolean> {
+    if (!this.isRecording) return false;
+
+    // If a prompt is already open, treat it as "user didn't respond" and auto-stop+save.
+    if (this.isStopRecordingPromptOpen) {
+      await this.autoStopAndSaveRecording();
+      return true;
+    }
+
+    this.isStopRecordingPromptOpen = true;
+    const alert = await this.alertCtrl.create({
+      header: 'Stop recording?',
+      message: 'Do you want to stop recording?',
+      backdropDismiss: true,
+      buttons: [
+        {
+          text: 'Continue Recording',
+          role: 'cancel',
+          handler: () => {
+            this.isStopRecordingPromptOpen = false;
+          }
+        },
+        {
+          text: 'Stop & Save',
+          role: 'confirm',
+          handler: async () => {
+            this.isStopRecordingPromptOpen = false;
+            await this.autoStopAndSaveRecording();
+          }
+        }
+      ]
+    });
+    this.stopRecordingAlert = alert;
+    await alert.present();
+
+    const result = await alert.onDidDismiss();
+    if (result.role === 'backdrop') {
+      // Leaving without responding: auto-stop and save recorded audio up to now.
+      this.isStopRecordingPromptOpen = false;
+      await this.autoStopAndSaveRecording();
+      return true;
+    }
+
+    // If user chose continue, block action; if stopped & saved, block action too.
+    return true;
+  }
+
+  private async autoStopAndSaveRecording(): Promise<void> {
+    if (!this.isRecording) return;
+    try {
+      try { clearInterval(this.recordingInterval); } catch {}
+      const stopAt = Date.now();
+      const url = await this.mediaService.stopRecording();
+      this.isRecording = false;
+      this.recordingLimitReached = false;
+      this.recordingTime = '00:00';
+      this.audio = await this.normalizeRecordingToWavIfPossible(url);
+      const measured = (stopAt - this.recordingStartTime) / 1000;
+      await this.updateAccurateDuration(this.audio, measured);
+      if (!this.isValidNonEmptyRecording(this.audio, this.audioDuration)) {
+        this.audio = null;
+        this.audioDuration = 0;
+      }
+    } catch (e) {
+      this.isRecording = false;
+      this.recordingLimitReached = false;
+      this.recordingTime = '00:00';
+    } finally {
+      this.isStopRecordingPromptOpen = false;
+      try { await this.stopRecordingAlert?.dismiss(); } catch {}
+      this.stopRecordingAlert = undefined;
+    }
   }
 
   
   togglePlayback() {
+    // No prompt needed; recording UI already blocks playback.
     if (!this.audioPlayer) return;
     const el = this.audioPlayer.nativeElement;
     if (this.isPlaying) {
@@ -506,11 +843,28 @@ export class AddFlashcardPage implements OnInit {
   }
   onAudioPause() { this.isPlaying = false; }
   onAudioPlay()  { this.isPlaying = true;  }
-  removeAudio() {
-    this.audio = null;
-    this.isPlaying = false;
-    this.currentTime = 0;
-    this.audioDuration = 0;
+  async removeAudio() {
+    if (!this.audio) return;
+    if (await this.maybePromptToStopRecording('delete this audio')) return;
+
+    const confirm = await this.alertCtrl.create({
+      header: 'Delete audio?',
+      message: 'Are you sure you want to delete this recording?',
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        {
+          text: 'Delete',
+          role: 'destructive',
+          handler: () => {
+            this.audio = null;
+            this.isPlaying = false;
+            this.currentTime = 0;
+            this.audioDuration = 0;
+          }
+        }
+      ]
+    });
+    await confirm.present();
   }
   formatTime(n: number) {
     if (!isFinite(n) || isNaN(n) || n < 0) return '00:00';
@@ -632,6 +986,61 @@ export class AddFlashcardPage implements OnInit {
     return canvas.toDataURL('image/jpeg', quality) || dataUrl;
   }
 
+  private async reencodeImageDataUrl(dataUrl: string, maxDim = 1280, quality = 0.8): Promise<string> {
+    if (!dataUrl.startsWith('data:image/')) return dataUrl;
+
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = dataUrl;
+    });
+
+    let { width, height } = img;
+    const ratio = width / height;
+    if (width > maxDim || height > maxDim) {
+      if (width > height) {
+        width = maxDim; height = Math.round(width / ratio);
+      } else {
+        height = maxDim; width = Math.round(height * ratio);
+      }
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width));
+    canvas.height = Math.max(1, Math.round(height));
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', quality) || dataUrl;
+  }
+
+  private async compressImageForFirebase(dataUrl: string): Promise<string> {
+    if (!dataUrl.startsWith('data:image/')) return dataUrl;
+
+    // Fast-path: already small enough
+    if (this.estimateBase64DataUrlBytes(dataUrl) <= MAX_FIREBASE_SRC_BYTES) return dataUrl;
+
+    // Try a few decreasing presets until it fits.
+    const presets: Array<{ dim: number; q: number }> = [
+      { dim: 1280, q: 0.75 },
+      { dim: 1024, q: 0.7 },
+      { dim: 900, q: 0.65 },
+      { dim: 800, q: 0.6 },
+      { dim: 720, q: 0.55 },
+      { dim: 640, q: 0.5 },
+      { dim: 560, q: 0.45 },
+      { dim: 480, q: 0.4 },
+    ];
+
+    let cur = dataUrl;
+    for (const p of presets) {
+      cur = await this.reencodeImageDataUrl(cur, p.dim, p.q);
+      if (this.estimateBase64DataUrlBytes(cur) <= MAX_FIREBASE_SRC_BYTES) return cur;
+    }
+
+    return cur;
+  }
+
   private dataUrlToBase64(dataUrl: string): string {
     const i = dataUrl.indexOf(',');
     return i >= 0 ? dataUrl.slice(i + 1) : dataUrl;
@@ -698,8 +1107,9 @@ export class AddFlashcardPage implements OnInit {
 
     // For images, always use DataUrl (base64) for reliable persistence across app restarts
     if (prefix === 'img' && src.startsWith('data:image/')) {
-      // Shrink the image to reduce storage size but keep as DataUrl
-      return await this.shrinkDataUrl(src, 1280, 0.8);
+      // Re-encode and ensure it fits Firebase field size limits.
+      const shrunk = await this.shrinkDataUrl(src, 1280, 0.8);
+      return await this.compressImageForFirebase(shrunk);
     }
 
     if (prefix === 'img' && src.startsWith('blob:')) {
@@ -711,7 +1121,8 @@ export class AddFlashcardPage implements OnInit {
           fr.onerror = () => reject(new Error('read blob'));
           fr.readAsDataURL(blob);
         });
-        return await this.shrinkDataUrl(dataUrl, 1280, 0.8);
+        const shrunk = await this.shrinkDataUrl(dataUrl, 1280, 0.8);
+        return await this.compressImageForFirebase(shrunk);
       } catch (e) {
         console.warn('Could not convert blob image to data URL', e);
         return null;
@@ -792,6 +1203,7 @@ export class AddFlashcardPage implements OnInit {
   
   async saveFlashcard() {
     if (this.isSaving) return;
+    if (await this.maybePromptToStopRecording('save this flashcard')) return;
     
     console.log(' Starting save process...');
     console.log(' Name:', this.name);
@@ -820,6 +1232,7 @@ export class AddFlashcardPage implements OnInit {
     this.isSaving = true;
 
     try {
+      await this.presentSavingLoading();
       
       let imageSrc: string | null = null;
       if (this.image) {
@@ -855,8 +1268,7 @@ export class AddFlashcardPage implements OnInit {
       if (imageSrc !== null) {
         flashcardData.src = imageSrc;
       } else if (this.image) {
-        await this.showAlert(
-          'Save Failed',
+        await this.presentErrorToast(
           'Could not process the photo. Please try another image or take a new photo.'
         );
         return;
@@ -887,24 +1299,44 @@ export class AddFlashcardPage implements OnInit {
         console.log(' Flashcard saved to Firebase with ID:', cardId);
       }
 
-      
-      await this.saveToLocalStorage(imageSrc, audioSrc, cardId);
+      // Local storage persistence can be heavy (base64 JSON) and may freeze the UI on low-end devices.
+      // Do it in the background so the user sees success + navigation immediately.
+      queueMicrotask(() => {
+        this.saveToLocalStorage(imageSrc, audioSrc, cardId).catch(err => {
+          console.warn('Local storage save failed (non-fatal):', err);
+        });
+      });
 
-      
       this.dispatchFlashcardEvent(cardId, imageSrc, audioSrc);
 
-      
-      await this.showAlert('Success!', 'Flashcard saved successfully!');
+      // Ensure the blocking "Saving..." overlay is gone before showing the success modal.
+      await this.dismissSavingLoading();
 
-      
-      await this.navigateBack();
+      const ok = await this.presentFlashcardSavedModal();
+      if (ok) {
+        await this.navigateBack();
+      }
 
     } catch (error) {
       console.error(' Save flashcard error:', error);
       
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-      await this.showAlert('Save Failed', `Failed to save flashcard: ${errorMessage}. Please check your internet connection and try again.`);
+      const rawMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      const isSrcTooLarge =
+        typeof rawMessage === 'string' &&
+        rawMessage.includes('property "src"') &&
+        rawMessage.includes('longer than');
+
+      if (isSrcTooLarge) {
+        await this.presentErrorToast(
+          'Photo is still too large to upload. Please choose a smaller image (or take a new photo).'
+        );
+      } else {
+        await this.presentErrorToast(
+          `Failed to save flashcard: ${rawMessage}. Please check your internet connection and try again.`
+        );
+      }
     } finally {
+      await this.dismissSavingLoading();
       this.isSaving = false;
     }
   }
@@ -918,14 +1350,74 @@ export class AddFlashcardPage implements OnInit {
     await alert.present();
   }
 
+  private async presentToast(message: string, color: 'success' | 'danger' | 'warning' | 'medium' = 'success'): Promise<void> {
+    const toast = await this.toastCtrl.create({
+      message,
+      duration: 1500,
+      position: 'bottom',
+      color
+    });
+    await toast.present();
+  }
+
+  private async presentErrorToast(message: string): Promise<void> {
+    await this.presentToast(message, 'danger');
+  }
+
+  private async presentSavingLoading(): Promise<void> {
+    try {
+      await this.dismissSavingLoading();
+      this.activeLoading = await this.loadingCtrl.create({
+        message: 'Saving flashcard...',
+        spinner: 'crescent',
+        backdropDismiss: false,
+      });
+      await this.activeLoading.present();
+    } catch {}
+  }
+
+  private async dismissSavingLoading(): Promise<void> {
+    try {
+      const el = this.activeLoading;
+      this.activeLoading = undefined;
+      await el?.dismiss();
+    } catch {}
+  }
+
+  private async presentFlashcardSavedModal(): Promise<boolean> {
+    try {
+      const modal = await this.modalCtrl.create({
+        component: ConfirmModalComponent,
+        cssClass: 'confirm-modal--success',
+        backdropDismiss: false,
+        componentProps: {
+          title: 'Saved!',
+          message: 'Flashcard saved successfully.',
+          confirmText: 'OK',
+          showDismiss: false,
+          tone: 'default',
+        },
+      });
+      await modal.present();
+      const res = await modal.onDidDismiss();
+      return res.role === 'confirm';
+    } catch {
+      return true;
+    }
+  }
+
   private async saveToLocalStorage(imageSrc: string | null, audioSrc: string | null, cardId: string): Promise<void> {
     try {
       const user = this.firebaseService.getCurrentUser();
       const uid = user ? user.uid : 'anon';
       
       if (this.activeTarget === 'builtin') {
-        const storageKey = `${this.category}Cards_${uid}`;
-        const existing = this.safeGetArray<BuiltinCard>(storageKey);
+        // Keep in sync with People/Places/Objects pages which scope by selectedPatientId.
+        const patientId = (localStorage.getItem('selectedPatientId') || uid).trim() || uid;
+        const scopedKey = `${this.category}Cards_${uid}_${patientId}`;
+        const legacyKey = `${this.category}Cards_${uid}`;
+
+        const existing = this.safeGetArray<BuiltinCard>(scopedKey);
         
         const cardData: BuiltinCard = {
           id: cardId,
@@ -952,8 +1444,15 @@ export class AddFlashcardPage implements OnInit {
           console.log(' Added new card to local storage');
         }
         
-        this.trySaveWithTrim(storageKey, existing, 1);
-        console.log(' Saved to local storage:', storageKey);
+        this.trySaveWithTrim(scopedKey, existing, 1);
+        console.log(' Saved to local storage:', scopedKey);
+
+        // Also write legacy key for older pages/flows that still read `${cat}Cards_${uid}`
+        try {
+          const legacyExisting = this.safeGetArray<BuiltinCard>(legacyKey);
+          legacyExisting.unshift(cardData);
+          this.trySaveWithTrim(legacyKey, legacyExisting, 1);
+        } catch {}
       } else if (this.selectedCustomCategoryId) {
         const key = this.cardsKeyFor(this.selectedCustomCategoryId);
         const existing = this.safeGetArray<any>(key);
@@ -996,16 +1495,22 @@ export class AddFlashcardPage implements OnInit {
 
   private async navigateBack(): Promise<void> {
     try {
+      // Avoid double-navigation: only dismiss if this page is truly presented as a modal.
+      // Otherwise, navigate via the router only.
+      const top = await this.modalCtrl.getTop();
+      if (top) {
+        await top.dismiss({ saved: true });
+        return;
+      }
+
       if (this.activeTarget === 'builtin') {
         const dest = this.category === 'people' ? '/people' : 
                     this.category === 'objects' ? '/objects' : '/places';
-        await this.safeDismiss();
-        this.router.navigate([dest]);
+        await this.router.navigate([dest], { replaceUrl: true });
       } else if (this.selectedCustomCategoryId) {
-        await this.safeDismiss();
-        this.router.navigate(['/category', this.selectedCustomCategoryId]);
+        await this.router.navigate(['/category', this.selectedCustomCategoryId], { replaceUrl: true });
       } else {
-        await this.closeModal();
+        await this.router.navigate(['/'], { replaceUrl: true });
       }
     } catch (error) {
       console.warn('Navigation error:', error);

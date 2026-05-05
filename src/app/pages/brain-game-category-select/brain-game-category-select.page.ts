@@ -72,7 +72,15 @@ export class BrainGameCategorySelectPage implements OnInit, ViewWillEnter {
       void this.router.navigate(['/brain-games']);
       return;
     }
-    this.pageTitle = this.gameKey === 'category-match' ? 'Category Match' : 'Name That Memory';
+
+    // Category Match no longer needs a "Pick a memory set" screen.
+    if (this.gameKey === 'category-match') {
+      void this.router.navigate(['/category-match'], { replaceUrl: true });
+      return;
+    }
+
+    // Only Name That Memory reaches here (Category Match returns above)
+    this.pageTitle = 'Name That Memory';
     this.subtitle = 'Choose a category';
     this.loadUserCategories();
     void this.refreshCounts();

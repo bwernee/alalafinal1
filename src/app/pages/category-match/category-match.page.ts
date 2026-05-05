@@ -17,6 +17,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FirebaseService } from '../../services/firebase.service';
 import { ProgressPage } from '../progress/progress.page';
+import { AlertController, Platform } from '@ionic/angular';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // TYPE DEFINITIONS
@@ -128,6 +129,9 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
   
   /** The card shown for the current question */
   currentCard: GameCard | null = null;
+
+  /** Intro screen before starting */
+  showIntro = true;
   
   /** 4 category options (shuffled, includes the correct answer) */
   options: string[] = [];
@@ -199,8 +203,12 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
   constructor(
     private router: Router,
     private route: ActivatedRoute,
-    private firebaseService: FirebaseService
+    private firebaseService: FirebaseService,
+    private alertCtrl: AlertController,
+    private platform: Platform
   ) {}
+  
+  private hwBackSub?: { unsubscribe: () => void };
 
   // ═══════════════════════════════════════════════════════════════════════════════
   // LIFECYCLE HOOKS
@@ -212,20 +220,6 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
     this.loadUserCategories();
 
     const qp = this.route.snapshot.queryParamMap;
-    const legacy = qp.get('category');
-    const hasBuiltin =
-      qp.get('builtin') === 'people' ||
-      qp.get('builtin') === 'places' ||
-      qp.get('builtin') === 'objects' ||
-      legacy === 'people' ||
-      legacy === 'places' ||
-      legacy === 'objects';
-    const hasCustom = !!qp.get('custom');
-    if (!hasBuiltin && !hasCustom) {
-      void this.router.navigate(['/brain-game-category', 'category-match'], { replaceUrl: true });
-      return;
-    }
-
     void this.primeFromFirebaseOnce().then(() => {
       this.computeCounts();
       this.applyRouteSelectionFromParams();
@@ -234,11 +228,23 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     try { this.gcUnsub?.(); } catch {}
+    try { this.hwBackSub?.unsubscribe(); } catch {}
   }
 
   ionViewWillEnter() {
     this.loadUserCategories();
     this.computeCounts();
+    // Always restart when returning to the game.
+    this.setupNewRun();
+    this.showIntro = true;
+
+    // Hardware back button confirmation.
+    try {
+      this.hwBackSub?.unsubscribe();
+      this.hwBackSub = this.platform.backButton.subscribeWithPriority(10, () => {
+        void this.onBackTapped();
+      });
+    } catch {}
   }
 
   private applyRouteSelectionFromParams(): void {
@@ -248,13 +254,16 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
       qp.get('builtin') ||
       (legacy === 'people' || legacy === 'places' || legacy === 'objects' ? legacy : null);
     const custom = qp.get('custom');
+    // Category Match should work without forcing a "Pick memory set" screen.
+    // If params exist, honor them; otherwise default to built-in sets only.
     if (builtinRaw === 'people' || builtinRaw === 'places' || builtinRaw === 'objects') {
       this.selectedFilter = { type: 'builtin', value: builtinRaw };
-      this.setupNewRun();
     } else if (custom) {
       this.selectedFilter = { type: 'custom', value: custom };
-      this.setupNewRun();
+    } else {
+      this.selectedFilter = null;
     }
+    this.setupNewRun();
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════
@@ -303,16 +312,17 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
    * - Starts the first question
    */
   private setupNewRun() {
-    if (!this.selectedFilter) {
-      void this.router.navigate(['/brain-game-category', 'category-match']);
-      return;
-    }
-
     // Load all cards and categories
     this.loadAllCardsAndCategories();
     
     // Filter cards based on the selection
-    this.filterCardsBySelection();
+    if (!this.selectedFilter) {
+      // Default experience: use ALL builtin sets together (people/places/objects)
+      const allowed = new Set(['people', 'places', 'objects']);
+      this.gameCards = this.gameCards.filter(c => allowed.has(this.normalizeCategoryForStorage(c.category)));
+    } else {
+      this.filterCardsBySelection();
+    }
 
     // Set total questions (max 10, bounded by unique labels)
     const uniqueCount = new Set(this.gameCards.map(c => c.label.toLowerCase())).size;
@@ -334,8 +344,13 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
     this.gameStartTime = Date.now();
     this.questionStartTime = 0;
     this.recordedThisQuestion = false;
+    this.showIntro = true;
 
-    // Start the game if there are cards
+    // Start happens after user presses Start on intro screen
+  }
+
+  startGameFromIntro() {
+    this.showIntro = false;
     if (this.gameCards.length > 0 && this.totalQuestions > 0) {
       this.startNewQuestion();
     }
@@ -432,7 +447,7 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
     let merged: GameCard[] = this.firebaseCards.slice();
     const seen = new Set<string>(merged.map(c => `${c.label.toLowerCase()}::${c.image}::${c.category}`));
 
-    // Mga possible local storage keys nga i-scan
+    // Mga possible local storage keys nga i-scan (incl. patient-scoped keys like peopleCards_uid_pid)
     const keysToScan = [
       // People
       'peopleCards', 'personCards', 'people', 'people_cards', 'person_cards', 'peopleList', 'personList',
@@ -443,6 +458,14 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
       // Generic
       'cards', 'memories', 'memoryCards'
     ];
+
+    // Add any dynamic keys currently in storage that match our prefixes (e.g., peopleCards_uid_pid).
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        if (/^(people|places|objects)Cards_/i.test(k)) keysToScan.push(k);
+      }
+    } catch {}
 
     // Helper function para mu-add ug card
     const pushCard = (r: RawCard, fallbackCategory: string | null) => {
@@ -490,17 +513,23 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
     this.gameCards = merged;
 
     // Build the allCategories list (used for wrong-answer options)
-    const userCats = Array.from(
-      new Set(
-        merged.map(c => this.displayCategory(c.category)).filter(Boolean)
-      )
-    );
-    const mergedCats = Array.from(new Set([
-      ...userCats,
-      ...customDisplayCats,
-      ...this.DEFAULT_CATEGORIES
-    ]));
-    this.allCategories = mergedCats.slice(0);
+    // For Category Match, keep options simple (People/Places/Objects) when no filter is selected.
+    const builtinDisplay = ['People', 'Places', 'Objects'];
+    if (!this.selectedFilter) {
+      this.allCategories = builtinDisplay.slice(0);
+    } else {
+      const userCats = Array.from(
+        new Set(
+          merged.map(c => this.displayCategory(c.category)).filter(Boolean)
+        )
+      );
+      const mergedCats = Array.from(new Set([
+        ...userCats,
+        ...customDisplayCats,
+        ...this.DEFAULT_CATEGORIES
+      ]));
+      this.allCategories = mergedCats.slice(0);
+    }
   }
 
   /** Compute card counts for all categories */
@@ -807,9 +836,41 @@ export class CategoryMatchPage implements OnInit, OnDestroy {
     this.setupNewRun();
   }
 
-  /** Balik sa category picker (dili diretso sa Brain Games aron dili ma-skip ang select page) */
+  /** Back from Category Match */
   goBack() {
-    void this.router.navigate(['/brain-game-category', 'category-match']);
+    void this.onBackTapped();
+  }
+
+  async onBackTapped() {
+    const midGame =
+      (this.currentQuestion > 0) ||
+      this.showResult ||
+      this.showGameComplete ||
+      (this.correctAnswers > 0) ||
+      (this.skipCount > 0);
+
+    if (!midGame) {
+      this.setupNewRun();
+      void this.router.navigate(['/brain-games'], { replaceUrl: true });
+      return;
+    }
+
+    const alert = await this.alertCtrl.create({
+      header: 'Leave this game?',
+      message: 'If you leave now, your progress will be lost. Next time you open this game, it will start over.',
+      buttons: [
+        { text: 'Continue', role: 'cancel' },
+        {
+          text: 'Leave',
+          role: 'confirm',
+          handler: () => {
+            this.setupNewRun();
+            void this.router.navigate(['/brain-games'], { replaceUrl: true });
+          }
+        }
+      ]
+    });
+    await alert.present();
   }
 
   /** Mag-navigate sa add flashcard page */

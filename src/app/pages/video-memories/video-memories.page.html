@@ -23,8 +23,13 @@
       </div>
     </app-global-header>
 
+    <div *ngIf="isLoading" class="loading-container">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>Loading videos...</p>
+    </div>
+
     
-    <div *ngIf="videos.length === 0" class="empty-state">
+    <div *ngIf="!isLoading && videos.length === 0" class="empty-state">
       <ion-icon class="empty-icon" name="videocam-outline"></ion-icon>
       <h2 class="empty-title">No Videos yet</h2>
       <p class="empty-subtitle" *ngIf="!isPatientMode">Tap the + to add a memory.</p>
@@ -35,7 +40,7 @@
     </div>
 
     
-    <div class="gallery-container" *ngIf="videos.length > 0">
+    <div class="gallery-container" *ngIf="!isLoading && videos.length > 0">
       
       <div class="selection-header" *ngIf="isSelectionMode">
         <div class="selection-controls">
@@ -63,20 +68,15 @@
           class="gallery-item"
           [class.selected]="selectedVideos.has(video.id)"
           *ngFor="let video of videos; let i = index"
-          (click)="isSelectionMode ? toggleVideoSelection(video.id) : openDetailView(video, i)">
+          (click)="isSelectionMode ? toggleVideoSelection(video.id) : openReelsAt(i)">
           
           <div class="video-thumbnail">
-            <video
-              class="video-preview"
-              [src]="video.src"
-              [poster]="video.poster || placeholderDataUrl"
-              muted
-              autoplay
-              playsinline
-              loop
-              preload="metadata"
-              (error)="onThumbVideoError($event, video)">
-            </video>
+            <img
+              class="video-thumb-img"
+              [src]="video.poster || placeholderDataUrl"
+              [alt]="video.label || 'Video memory'"
+              (error)="onThumbError($event, video)"
+            />
             
             <div class="play-overlay">
               <ion-icon name="play"></ion-icon>
@@ -86,66 +86,62 @@
       </div>
     </div>
 
-    <ion-fab vertical="bottom" horizontal="end" slot="fixed" *ngIf="!isSelectionMode && videos.length > 0 && !isPatientMode">
+    <ion-fab vertical="bottom" horizontal="end" slot="fixed" *ngIf="!isLoading && !isSelectionMode && videos.length > 0 && !isPatientMode">
       <ion-fab-button class="select-multiple-fab" (click)="toggleSelectionMode()">
         <ion-icon name="checkmark-circle-outline"></ion-icon>
       </ion-fab-button>
     </ion-fab>
   </div>
 
-  
-  <div class="detail-overlay" *ngIf="showDetailModal" (click)="closeDetailView()">
-    <button class="nav-btn prev-btn" (click)="goToPreviousVideo(); $event.stopPropagation()" *ngIf="videos.length > 1" [disabled]="selectedVideoIndex <= 0">
-      <ion-icon name="chevron-back"></ion-icon>
-    </button>
-
-    <div class="detail-card" (click)="$event.stopPropagation()">
-      <button class="close-btn" (click)="closeDetailView()">
-        <ion-icon name="close"></ion-icon>
+  <!-- Add Video popup (matches Patients Dashboard modal style, white not black) -->
+  <div *ngIf="showAddMenuModal" class="modal-overlay" (click)="closeAddMenu()">
+    <div class="modal-content add-video-modal" (click)="$event.stopPropagation()">
+      <button class="modal-close" type="button" aria-label="Close" (click)="closeAddMenu()">
+        <ion-icon name="close-outline"></ion-icon>
       </button>
-      
-      <h3 class="card-title">{{ selectedVideo?.label || 'Video Memory' }}</h3>
-      
-      <div class="video-container" *ngIf="selectedVideo">
-        <video
-          #detailVideoRef
-          class="card-video"
-          [src]="selectedVideo.src"
-          [poster]="selectedVideo.poster || ''"
-          preload="metadata"
-          (loadedmetadata)="onDetailVideoLoaded()"
-          (timeupdate)="onDetailVideoTimeUpdate()"
-          (click)="toggleDetailVideoPlay()">
-        </video>
-        
-        <div class="play-overlay" *ngIf="!isDetailVideoPlaying" (click)="toggleDetailVideoPlay()">
-          <ion-icon name="play"></ion-icon>
-        </div>
+
+      <div class="modal-header">
+        <h1>Add Video</h1>
+        <p>Choose where to get your memory video.</p>
       </div>
-      
-      <div class="card-info" *ngIf="selectedVideo">
-        <span class="info-value">{{ selectedVideo.createdAt | date:'MMM d, y • h:mm a' }}</span>
-      </div>
-      
-      <div class="video-counter" *ngIf="videos.length > 1">
-        {{ selectedVideoIndex + 1 }} of {{ videos.length }}
-      </div>
-      
-      <div class="card-actions" *ngIf="!isPatientMode">
-        <button type="button" class="action-btn edit-btn" (click)="editVideo(selectedVideo)">
-          <ion-icon name="create-outline"></ion-icon>
-          Edit
+
+      <div class="add-video-actions">
+        <button type="button" class="add-video-action" (click)="onAddMenuPick('camera')">
+          <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+          <span>Record with Camera</span>
         </button>
-        
-        <button type="button" class="action-btn delete-btn" (click)="selectedVideo && deleteVideoFromDetail(selectedVideo)">
-          <ion-icon name="trash-outline"></ion-icon>
-          Delete
+        <button type="button" class="add-video-action" (click)="onAddMenuPick('gallery')">
+          <ion-icon name="images-outline" aria-hidden="true"></ion-icon>
+          <span>Choose from Gallery</span>
         </button>
+      </div>
+
+      <div class="modal-buttons">
+        <button type="button" class="back-button" (click)="closeAddMenu()">Cancel</button>
       </div>
     </div>
+  </div>
 
-    <button class="nav-btn next-btn" (click)="goToNextVideo(); $event.stopPropagation()" *ngIf="videos.length > 1" [disabled]="selectedVideoIndex >= videos.length - 1">
-      <ion-icon name="chevron-forward"></ion-icon>
+  
+  <!-- Reels / TikTok-style viewer -->
+  <div class="reels-overlay" *ngIf="showReels" (click)="closeReels()">
+    <div class="reels-feed" #reels (click)="$event.stopPropagation()" (scroll)="onReelsFeedScroll()">
+      <section class="reel" *ngFor="let v of videos; let i = index">
+        <video
+          #reelVideo
+          class="reel__video"
+          [src]="v.src"
+          playsinline
+          preload="metadata"
+          (click)="toggleReelMute(i)">
+        </video>
+        <div class="reel__caption">
+          <div class="reel__title">{{ v.label || 'Video Memory' }}</div>
+        </div>
+      </section>
+    </div>
+    <button type="button" class="reels-close" (click)="closeReels()" aria-label="Close">
+      <ion-icon name="close-outline"></ion-icon>
     </button>
   </div>
 
@@ -180,7 +176,7 @@
   
   <input
     type="file"
-    accept="video/*"
+    accept="video/mp4"
     capture="environment"
     class="hidden-file"
     #cameraInput
@@ -188,7 +184,7 @@
 
   <input
     type="file"
-    accept="video/*"
+    accept="video/mp4"
     class="hidden-file"
     #galleryInput
     (change)="onFilePicked($event, 'gallery')" />

@@ -1,4 +1,4 @@
-<ion-content class="lavender-content" [scrollY]="false">
+<ion-content class="lavender-content" [scrollY]="true">
   <div class="lavender-container">
 
     <app-global-header>
@@ -22,8 +22,13 @@
       </div>
     </app-global-header>
 
+    <div *ngIf="isLoading" class="loading-container">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>Loading photos...</p>
+    </div>
+
     
-    <div class="gallery-container" *ngIf="cards.length > 0">
+    <div class="gallery-container" *ngIf="!isLoading && cards.length > 0">
       
       
       <div class="selection-header" *ngIf="isSelectionMode">
@@ -48,38 +53,27 @@
       </div>
 
       
-      <div class="swipeable-gallery" 
-           (swipeleft)="onSwipeLeft()" 
-           (swiperight)="onSwipeRight()"
-           (touchstart)="onTouchStart($event)"
-           (touchmove)="onTouchMove($event)"
-           (touchend)="onTouchEnd($event)">
-        
-        
-        <div class="gallery-grid" [style.transform]="'translateX(' + swipeOffset + 'px)'">
-          <div
-            class="gallery-item"
-            *ngFor="let card of cards; let i = index; trackBy: trackByCardId"
-            [class.selected]="selectedCards.has(card.id)"
-            (click)="isSelectionMode ? toggleCardSelection(card.id) : openDetailView(card, i)">
-          
-          
+      <div class="gallery-grid">
+        <div
+          class="gallery-item"
+          *ngFor="let card of cards; let i = index; trackBy: trackByCardId"
+          [class.selected]="selectedCards.has(card.id)"
+          (click)="isSelectionMode ? toggleCardSelection(card.id) : openDetailView(card, i)">
           <img [src]="imgSrc(card)" [alt]="card.label || 'Memory'" class="gallery-image" />
-        </div>
         </div>
       </div>
 
     </div>
 
     
-    <ion-fab vertical="bottom" horizontal="end" slot="fixed" *ngIf="!isSelectionMode && cards.length > 0 && !isPatientMode">
+    <ion-fab vertical="bottom" horizontal="end" slot="fixed" *ngIf="!isLoading && !isSelectionMode && cards.length > 0 && !isPatientMode">
       <ion-fab-button class="select-multiple-fab" (click)="toggleSelectionMode()">
         <ion-icon name="checkmark-circle-outline"></ion-icon>
       </ion-fab-button>
     </ion-fab>
 
     
-    <div *ngIf="cards.length === 0" class="empty-state">
+    <div *ngIf="!isLoading && cards.length === 0" class="empty-state">
       <ion-icon class="empty-icon" name="images-outline"></ion-icon>
       <h2 class="empty-title">No Photos yet</h2>
       <p class="empty-subtitle" *ngIf="!isPatientMode">Tap the + to add a photo.</p>

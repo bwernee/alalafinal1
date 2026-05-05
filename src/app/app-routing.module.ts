@@ -128,6 +128,10 @@ const routes: Routes = [
     loadChildren: () => import('./pages/profile/profile.module').then( m => m.ProfilePageModule)
   },
   {
+    path: 'account-profile',
+    loadChildren: () => import('./pages/account-profile/account-profile.module').then(m => m.AccountProfilePageModule)
+  },
+  {
     path: 'patients-dashboard',
     loadChildren: () => import('./pages/patients-dashboard/patients-dashboard.module').then( m => m.PatientsDashboardPageModule)
   }

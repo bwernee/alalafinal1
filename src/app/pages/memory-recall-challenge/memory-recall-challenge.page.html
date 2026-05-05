@@ -20,7 +20,12 @@
     <!-- START (first load) -->
     <div *ngIf="phase === 'study' && studyCards.length === 0" class="panel fade-in">
       <h2 class="panel-title">Ready?</h2>
-      <p class="instruction">You will study 3 cards, then recall them calmly.</p>
+      <p class="instruction">Read this first:</p>
+      <ul class="instruction-list" aria-label="Instructions">
+        <li>Study 3 cards (no timer).</li>
+        <li>Do a quick calm color match.</li>
+        <li>Pick the same 3 cards you saw earlier.</li>
+      </ul>
       <ion-button class="big-btn" expand="block" (click)="startNewRound()">Start</ion-button>
     </div>
 
@@ -82,14 +87,28 @@
         </button>
       </div>
 
-      <ion-button class="big-btn" expand="block" (click)="submitRecall()">
+      <ion-button
+        class="big-btn"
+        expand="block"
+        (click)="submitRecall()"
+        [disabled]="isBusy || selectedAnswers.length !== studyCards.length">
         Submit
       </ion-button>
     </div>
 
     <!-- RESULT -->
     <div *ngIf="phase === 'result'" class="panel fade-in">
-      <h2 class="panel-title">Well done for trying 😊</h2>
+      <h2 class="panel-title">{{ isPerfectRun ? 'Nice job! You remembered it well 💙' : 'Well done for trying 😊' }}</h2>
+
+      <div class="result-review">
+        <p class="instruction"><strong>Correct answers:</strong></p>
+        <div class="grid grid-study result-grid">
+          <div class="study-card" *ngFor="let e of correctAnswerCards">
+            <img class="mrc-face__img" [src]="e" alt="" decoding="async" />
+          </div>
+        </div>
+      </div>
+
       <div class="btn-col">
         <ion-button class="big-btn" expand="block" (click)="playAgain()">Play Again</ion-button>
         <ion-button class="big-btn secondary" expand="block" (click)="backToBrainGames()">Back to Menu</ion-button>

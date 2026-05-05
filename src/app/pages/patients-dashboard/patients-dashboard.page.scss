@@ -1,6 +1,36 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
 @import '../../../theme/empty-state-illustrated.scss';
 
+::host ::ng-deep app-global-header .app-page-header-card__main .account-avatar-btn {
+  appearance: none;
+  border: 2px solid rgba(var(--app-primary-rgb), 0.4);
+  background: #ffffff;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+::host ::ng-deep app-global-header .app-page-header-card__main .account-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+::host ::ng-deep app-global-header .app-page-header-card__main .account-avatar-btn ion-icon {
+  color: var(--app-primary);
+  font-size: 18px;
+}
+
 /* Header ALALA mark: no lavender/grey ring (global header uses avatar-ring fill by default). */
 :host ::ng-deep app-global-header .app-page-header-card__main .welcome-icon {
   background: transparent;
@@ -63,9 +93,9 @@ ion-content.patients-dashboard-page {
   left: 0;
   width: 100%;
   height: 100%;
-  background: var(--app-modal-backdrop-fill, rgba(252, 250, 255, 0.72));
-  backdrop-filter: blur(var(--app-modal-backdrop-blur, 20px)) saturate(1.05);
-  -webkit-backdrop-filter: blur(var(--app-modal-backdrop-blur, 20px)) saturate(1.05);
+  background: var(--app-modal-backdrop-fill, rgba(0, 0, 0, 0.30));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1300,4 +1330,21 @@ $dash-icon: #5c5c5c;
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+/* Force circle ring for Patients Dashboard profile avatar (global header has border: none on .welcome-icon). */
+::host ::ng-deep app-global-header .app-page-header-card__main .welcome-icon.account-avatar-btn {
+  background: #ffffff !important;
+  border: 2px solid rgba(var(--app-primary-rgb), 0.40) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9) inset;
+  border-radius: 50% !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+::host ::ng-deep app-global-header .app-page-header-card__main .welcome-icon.account-avatar-btn ion-icon {
+  font-size: 18px !important;
 }

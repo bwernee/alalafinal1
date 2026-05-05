@@ -5,7 +5,7 @@
       role="dialog"
       aria-modal="true"
       (click)="$event.stopPropagation()"
-      [attr.aria-labelledby]="title?.trim() ? 'confirm-modal-title' : null">
+      [attr.aria-labelledby]="title.trim() ? 'confirm-modal-title' : null">
       <div class="confirm-modal__header" *ngIf="title?.trim()">
         <h2 class="confirm-modal__title" id="confirm-modal-title">{{ title }}</h2>
       </div>

@@ -236,6 +236,21 @@
   }
 }
 
+.instruction-list {
+  margin: 0 0 16px;
+  padding-left: 18px;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+  max-width: 320px;
+  margin-inline: auto;
+
+  li + li {
+    margin-top: 6px;
+  }
+}
+
 
 .game-container {
   flex: 1;

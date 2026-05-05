@@ -5,9 +5,15 @@
   >
     <app-global-header>
       <div gh-left>
-        <div class="welcome-icon">
-          <img src="assets/ALALA_logo.png" alt="" class="logo-image" />
-        </div>
+        <button
+          type="button"
+          class="welcome-icon account-avatar-btn"
+          (click)="openAccountProfile()"
+          aria-label="Open my profile"
+        >
+          <img *ngIf="accountPhotoUrl" [src]="accountPhotoUrl" alt="" class="account-avatar-img" />
+          <ion-icon *ngIf="!accountPhotoUrl" name="person-outline" aria-hidden="true"></ion-icon>
+        </button>
       </div>
       <div gh-center>
         <div class="app-header__body">
@@ -62,7 +68,7 @@
       </article>
     </section>
 
-    <div class="patients-search-row" *ngIf="!isLoading">
+    <div class="patients-search-row">
       <div class="patients-search-field">
         <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
         <input
@@ -71,6 +77,7 @@
           placeholder="Search patients..."
           autocomplete="off"
           aria-label="Search patients"
+          [disabled]="isLoading"
         />
       </div>
       <button
@@ -79,12 +86,13 @@
         (click)="toggleGenderFilters()"
         [class.patients-filter-btn--active]="showGenderFilters || genderFilter !== 'all'"
         aria-label="Filter by sex"
+        [disabled]="isLoading"
       >
         <ion-icon name="options-outline" aria-hidden="true"></ion-icon>
       </button>
     </div>
 
-    <div class="patients-search-row patients-join-request-row" *ngIf="isTrustedFamilyMember && !isLoading">
+    <div class="patients-search-row patients-join-request-row" *ngIf="isTrustedFamilyMember">
       <div class="patients-search-field patients-join-request-row__field">
         <input
           type="text"
@@ -93,13 +101,14 @@
           autocomplete="off"
           spellcheck="false"
           aria-label="Patient access code"
+          [disabled]="isLoading"
         />
       </div>
       <button
         type="button"
         class="patients-join-request-btn"
         (click)="submitFamilyJoinCodeRequest()"
-        [disabled]="isSubmittingJoinCode"
+        [disabled]="isLoading || isSubmittingJoinCode"
         aria-label="Request access"
       >
         <ion-spinner *ngIf="isSubmittingJoinCode" name="crescent"></ion-spinner>

@@ -1,7 +1,23 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
 
+/* Same white → purple gradient as Brain Games (no photo) */
 .mrc-content.lavender-content {
   --ion-text-color: var(--app-text);
+  --ion-background-color: #f8f5fc;
+  --background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #faf8ff 26%,
+    #eee6fa 58%,
+    rgba(var(--app-primary-rgb), 0.16) 100%
+  );
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #faf8ff 26%,
+    #eee6fa 58%,
+    rgba(var(--app-primary-rgb), 0.16) 100%
+  );
   font-family: 'Poppins', sans-serif;
   height: 100%;
   position: relative;
@@ -62,6 +78,42 @@
   font-weight: 600;
   text-align: center;
   line-height: 1.5;
+}
+
+.instruction-list {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  color: #5c5c5c;
+  font-size: clamp(13px, 3.2vw, 15px);
+  font-weight: 600;
+  line-height: 1.55;
+  text-align: left;
+
+  li + li {
+    margin-top: 6px;
+  }
+}
+
+.result-review {
+  margin-top: 10px;
+}
+
+.result-grid {
+  margin-bottom: 10px;
+}
+
+.study-card--wrong {
+  border-color: rgba(239, 68, 68, 0.35);
+  box-shadow:
+    0 2px 8px rgba(239, 68, 68, 0.08),
+    0 8px 20px rgba(239, 68, 68, 0.10);
+}
+
+.study-card--missed {
+  border-color: rgba(245, 158, 11, 0.35);
+  box-shadow:
+    0 2px 8px rgba(245, 158, 11, 0.08),
+    0 8px 20px rgba(245, 158, 11, 0.10);
 }
 
 .grid {
@@ -239,7 +291,7 @@
 }
 
 ion-button.big-btn {
-  --border-radius: 999px;
+  --border-radius: clamp(16px, 4vw, 18px);
   --padding-top: 18px;
   --padding-bottom: 18px;
   --background: linear-gradient(145deg, var(--app-primary-shade, var(--app-primary)), var(--app-primary));
